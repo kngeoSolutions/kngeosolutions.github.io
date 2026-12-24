@@ -1,0 +1,55 @@
+KN GEOSOLUTIONS - VERSION DEFINITIVE - GUIDE DE DEPLOIEMENT DEPUIS IPHONE
+(Ce fichier sera visible en ligne si vous le laissez : il ne contient rien de secret.)
+
+A. PUBLIER DEPUIS L'IPHONE (via GitHub, car l'envoi manuel n'apparait pas sur votre iPhone)
+1. Enregistrez le ZIP dans Fichiers, puis touchez-le pour le decompresser.
+2. github.com > New repository > nom kn-geosolutions > cochez "Add a README" > Create.
+3. Add file > Upload files > choose your files > ouvrez le dossier decompresse, selectionnez
+   TOUS les fichiers > Commit changes.
+4. Netlify : https://app.netlify.com/sites/dashing-tarsier-2943a2/forms > activez la detection.
+5. https://app.netlify.com/sites/dashing-tarsier-2943a2/configuration/deploys > Link repository >
+   GitHub > kn-geosolutions. Build command : vide. Publish directory : . (un point).
+6. Attendez "Published", puis verifiez : menu avec "Ressources", formulaire avec "Budget indicatif".
+
+AVEC UN ORDINATEUR (plus simple)
+1. Decompressez le ZIP. 2. Activez la detection des formulaires (etape 4).
+3. https://app.netlify.com/sites/dashing-tarsier-2943a2/deploys > glissez le dossier en bas de page.
+N'utilisez pas app.netlify.com/drop : cela cree un autre site.
+
+B. NOTIFICATIONS E-MAIL
+1. Forms : verifiez que demande-devis, newsletter et avis-clients apparaissent (apres un deploiement
+   fait APRES l'activation de la detection).
+2. Ajoutez une notification par e-mail pour demande-devis vers khadim70.ndiaye@ucad.edu.sn.
+3. Envoyez une demande test depuis l'iPhone : elle doit figurer dans Forms (verifiez aussi le spam)
+   et l'e-mail doit arriver.
+
+C. GOOGLE SEARCH CONSOLE
+1. search.google.com/search-console > Ajouter une propriete > Prefixe d'URL > l'adresse du site.
+2. Verification par fichier HTML : ajoutez le fichier fourni a la racine et redeployez le tout,
+   ou envoyez-moi le code de la balise meta pour l'integrer.
+3. Sitemaps > ajoutez sitemap.xml. L'indexation n'est ni immediate ni garantie.
+Si vous prenez un nom de domaine, les adresses du site (canonique, sitemap, partage) sont a mettre a jour.
+
+D. NEWSLETTER (BREVO) - NON ACTIVE
+Le formulaire actuel enregistre seulement les adresses dans Netlify. Pour la confirmation et la
+desinscription : creez un formulaire Brevo avec double confirmation, puis remplacez le formulaire.
+N'envoyez pas de campagne sans lien de desinscription.
+
+E. AVIS
+Rien n'est publie automatiquement. Ne publiez que des avis reels, avec accord.
+
+F. DONNEES PERSONNELLES
+Renseignez-vous aupres de la CDP sur la declaration de vos traitements (loi 2008-12) et relisez la
+page Confidentialite.
+
+G. AVANT UN USAGE REGULIER DU FOND SATELLITE
+Verifiez les conditions d'utilisation d'Esri (un compte peut etre requis).
+
+H. REMPLACEMENT DE L'ANCIENNE VERSION
+Un deploiement sur dashing-tarsier remplace toute la publication, a la meme adresse.
+Les liens permanents des anciens deploiements et les autres projets (ex. eloquent-kringle)
+restent en ligne tant que vous ne les supprimez pas vous-meme dans Netlify.
+
+I. SAMA CARTE
+Apres deploiement, verifiez dans Netlify Forms : commande-carte et avis-carte, et ajoutez une notification e-mail.
+Paiement : confirmez le prix au client, envoyez la demande Wave / Orange Money, verifiez la reception dans VOTRE application (jamais sur simple capture), puis envoyez la carte.

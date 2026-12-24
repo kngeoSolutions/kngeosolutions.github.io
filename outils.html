@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0B3D2E">
+<title>Outils : carte, mesures et conversion UTM | KN GeoSolutions</title>
+<meta name="description" content="Carte interactive, mesure de distances et surfaces, conversion WGS84 et UTM 28N/29N, lecture de fichiers GeoJSON, KML et CSV.">
+<link rel="canonical" href="https://kngeosolutions.github.io/outils.html">
+<meta property="og:type" content="website"><meta property="og:locale" content="fr_SN"><meta property="og:site_name" content="KN GeoSolutions">
+<meta property="og:title" content="Outils : carte, mesures et conversion UTM | KN GeoSolutions"><meta property="og:description" content="Carte interactive, mesure de distances et surfaces, conversion WGS84 et UTM 28N/29N, lecture de fichiers GeoJSON, KML et CSV."><meta property="og:url" content="https://kngeosolutions.github.io/outils.html">
+<meta property="og:image" content="https://kngeosolutions.github.io/partage.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="favicon-kn.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<link rel="stylesheet" href="style.css?v=7">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "ProfessionalService", "@id": "https://kngeosolutions.github.io/#org", "name": "KN GeoSolutions", "slogan": "Analyser · Cartographier · Anticiper", "description": "Cabinet de géomatique, cartographie et études territoriales à Dakar", "url": "https://kngeosolutions.github.io/", "logo": "https://kngeosolutions.github.io/logo-kn.png", "image": "https://kngeosolutions.github.io/partage.png", "telephone": "+221770470331", "email": "khadim70.ndiaye@ucad.edu.sn", "address": {"@type": "PostalAddress", "streetAddress": "Golf Sud", "addressLocality": "Dakar", "addressCountry": "SN"}, "areaServed": ["Dakar", "Pikine", "Diamniadio", "Sénégal"], "founder": {"@type": "Person", "name": "Khadim Ndiaye", "jobTitle": "Géographe"}, "knowsAbout": ["Géomatique", "SIG", "Cartographie", "Analyse spatiale", "Études territoriales", "Enquêtes de terrain", "Géographie urbaine", "Aménagement du territoire"]}</script>
+</head>
+<body class="has-bar">
+<a class="skip" href="#contenu">Aller au contenu</a>
+<header class="site-header"><div class="container header-inner">
+<a class="brand" href="index.html"><img src="logo-kn.png" width="470" height="199" alt="KN GeoSolutions, accueil"></a>
+<button class="menu-toggle" type="button" aria-expanded="false" aria-controls="navigation">Menu <span aria-hidden="true">☰</span></button>
+<nav id="navigation" aria-label="Navigation principale"><img class="nav-logo" src="logo-kn.png" width="470" height="199" alt="KN GeoSolutions"><a href="index.html">Accueil</a><a href="services.html">Services</a><a href="realisations.html">Réalisations</a><a href="outils.html" aria-current="page">Outils</a><a class="nav-carte" href="sama-carte.html">Sama Carte</a><a href="ressources.html">Ressources</a><a href="a-propos.html">À propos</a><a href="contact.html">Contact</a><a class="nav-cta" href="contact.html#devis">Demander un devis</a></nav>
+</div></header>
+<main id="contenu">
+<section class="tools section-pad" id="outils"><div class="container">
+ <div class="section-head"><div><p class="eyebrow">ATELIER GÉOSPATIAL</p><h1 class="h2">Outils <em>cartographiques.</em></h1></div><p>Explorez une carte de référence, mesurez des objets géographiques et visualisez localement vos propres fichiers.</p></div>
+ <p class="notice">La carte charge ses fonds auprès d’OpenStreetMap ou d’Esri : ces services voient votre adresse IP et la zone affichée, y compris celle d’un fichier importé. Le contenu du fichier n’est pas envoyé. N’importez pas de zone confidentielle sans accord.</p><div class="tool-panel">
+  <div class="tool-bar"><div><span class="live-dot"></span><strong>Carte interactive</strong><small>OpenStreetMap · Dakar par défaut</small></div><div class="map-actions"><button class="mini-btn active" id="basemap-osm" type="button">Plan</button><button class="mini-btn" id="basemap-sat" type="button">Satellite</button><button class="mini-btn" id="measure-distance" type="button">Mesurer distance</button><button class="mini-btn" id="measure-area" type="button">Mesurer surface</button><button class="mini-btn" id="clear-map" type="button">Effacer</button></div></div>
+  <div id="map" role="application" aria-label="Carte interactive de Dakar"></div>
+  <div class="map-foot"><span id="map-status" aria-live="polite">Cliquez sur la carte pour placer des points de mesure.</span><span>Fonds cartographiques fournis par OpenStreetMap / Esri.</span></div>
+ </div>
+ <div class="tool-grid">
+  <article class="tool-card"><div class="tool-card-head"><span class="tool-icon">↔</span><span class="eyebrow">CONVERSION</span></div><h3>Coordonnées WGS84 ↔ UTM</h3><p>Convertissez des coordonnées géographiques en coordonnées projetées, zones 28N ou 29N.</p>
+   <div class="field-row"><label>Latitude<input id="lat" inputmode="text" placeholder="14.7167"></label><label>Longitude<input id="lon" inputmode="text" placeholder="-17.4677"></label></div>
+<label>Zone UTM<select id="utm-zone"><option value="28">28N (ouest, dont Dakar)</option><option value="29">29N (est du pays)</option></select></label>
+<div class="field-row"><label>Est (m)<input id="utm-e" inputmode="decimal" placeholder="234 000"></label><label>Nord (m)<input id="utm-n" inputmode="decimal" placeholder="1 628 000"></label></div>
+<div class="button-row"><button class="btn btn-dark" id="convert-utm" type="button">WGS84 → UTM</button><button class="btn btn-light" id="convert-wgs" type="button">UTM → WGS84</button></div>
+<p class="tool-note" id="coord-status" aria-live="polite">Référence : WGS84 (EPSG:4326).</p></article>
+  <article class="tool-card"><div class="tool-card-head"><span class="tool-icon">▤</span><span class="eyebrow">VISUALISATION LOCALE</span></div><h3>Importer un fichier</h3><p>Affichez un fichier GeoJSON, KML ou CSV contenant des coordonnées. Le traitement se fait dans votre navigateur.</p>
+   <label class="file-drop" for="geo-file"><span>＋</span><strong>Choisir un fichier</strong><small>GeoJSON, KML ou CSV · aucun envoi serveur</small><input id="geo-file" type="file" accept=".geojson,.json,.kml,.csv,application/geo+json,application/json"></label>
+   <p class="tool-note" id="file-status" aria-live="polite">Les fichiers restent sur votre appareil.</p>
+  </article>
+ </div>
+ <aside class="research-card"><div class="research-symbol">⌕</div><div><span class="eyebrow">ESPACE DOCUMENTAIRE</span><h3>Recherche</h3><p>Un espace pour explorer nos travaux et nos ressources sur les territoires, la ville et le numérique.</p></div><span class="coming-soon">Bientôt disponible</span></aside>
+</div></section>
+<section class="section-pad"><div class="container carte-page"><form class="form-card" name="avis-outils" method="POST" action="/merci-avis.html" data-netlify="true" netlify-honeypot="bot-field" data-ajax><input type="hidden" name="form-name" value="avis-outils"><p class="hidden"><label>Ne pas remplir <input name="bot-field" tabindex="-1"></label></p><h2 class="h3">Notez votre expérience</h2><fieldset class="stars"><legend>Votre satisfaction *</legend><input type="radio" name="note" id="n5" value="5" required><label for="n5" title="5 sur 5"><span class="sr">5 sur 5</span>★</label><input type="radio" name="note" id="n4" value="4" required><label for="n4" title="4 sur 5"><span class="sr">4 sur 5</span>★</label><input type="radio" name="note" id="n3" value="3" required><label for="n3" title="3 sur 5"><span class="sr">3 sur 5</span>★</label><input type="radio" name="note" id="n2" value="2" required><label for="n2" title="2 sur 5"><span class="sr">2 sur 5</span>★</label><input type="radio" name="note" id="n1" value="1" required><label for="n1" title="1 sur 5"><span class="sr">1 sur 5</span>★</label></fieldset><label>Suggestion (facultatif)<textarea name="suggestion" rows="3"></textarea></label><button class="btn btn-gold submit-btn" type="submit">Envoyer mon avis</button><p class="form-status" role="alert"></p></form></div></section></main>
+<footer class="footer"><div class="container footer-main"><div class="footer-brand"><img class="footer-logo" src="logo-kn.png" width="470" height="199" alt="KN GeoSolutions" loading="lazy"><span class="footer-slogan">ANALYSER · CARTOGRAPHIER · ANTICIPER</span></div>
+<div><h2>Explorer</h2><a href="services.html">Services</a><a href="realisations.html">Réalisations</a><a href="outils.html">Outils</a><a class="nav-carte" href="sama-carte.html">Sama Carte</a><a href="ressources.html">Ressources</a><a href="a-propos.html">À propos</a><a href="contact.html">Contact</a></div>
+<div><h2>Contact</h2><a href="mailto:khadim70.ndiaye@ucad.edu.sn">khadim70.ndiaye@ucad.edu.sn</a><a href="tel:+221770470331">+221 77 047 03 31</a><a href="https://wa.me/221770470331" target="_blank" rel="noopener">WhatsApp ↗</a></div></div>
+<div class="container footer-bottom"><span>© 2026 KN GeoSolutions · Dakar, Sénégal</span><a href="confidentialite.html">Confidentialité</a></div></footer>
+<nav class="action-bar" aria-label="Actions rapides"><a href="sama-carte.html">Ma carte</a><a class="hot" href="contact.html#devis">Devis</a><a href="https://wa.me/221770470331" target="_blank" rel="noopener">WhatsApp</a></nav>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="" defer></script>
+<script src="script.js?v=8" defer></script>
+</body>
+</html>
