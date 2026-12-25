@@ -150,3 +150,12 @@ if(location.hostname.endsWith('.github.io')){
     location.href=url;
   },true);
 }
+;document.querySelectorAll('.footer a[href*="wa.me"]').forEach(function (w) {
+  if (w.parentNode.querySelector('a[href*="linkedin.com"]')) return;
+  var a = document.createElement('a');
+  a.href = 'https://www.linkedin.com/in/khadim-ndiaye-61768b258';
+  a.target = '_blank';
+  a.rel = 'noopener me';
+  a.textContent = 'LinkedIn ↗';
+  w.after(a);
+});
