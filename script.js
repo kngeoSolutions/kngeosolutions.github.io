@@ -145,6 +145,7 @@ if(location.hostname.endsWith('.github.io')){
     const url='https://wa.me/221770470331?text='+encodeURIComponent('KN GeoSolutions - '+f.getAttribute('name')+'\n'+lines.join('\n'));
     let s=f.querySelector('.form-status');
     if(!s){s=document.createElement('p');s.className='form-status';f.append(s)}
+    
     s.textContent='WhatsApp va s’ouvrir : touchez Envoyer pour nous transmettre votre message. ';
     const a=document.createElement('a');a.href=url;a.textContent='Ouvrir WhatsApp';s.append(a);
     location.href=url;
@@ -159,3 +160,23 @@ if(location.hostname.endsWith('.github.io')){
   a.textContent = 'LinkedIn ↗';
   w.after(a);
 });
+;(function () {
+  var F = 'https://forms.gle/zEb5uELdi8aVubZu7';
+  document.querySelectorAll('.resources a[href$=".pdf"]').forEach(function (a) {
+    a.href = F;
+    a.removeAttribute('download');
+    a.textContent = 'S’abonner pour télécharger';
+  });
+  document.querySelectorAll('form').forEach(function (f) {
+    var champs = f.querySelectorAll('input:not([type=hidden]):not([type=checkbox]):not([name=bot-field]), select, textarea');
+    if (champs.length !== 1 || champs[0].type !== 'email') return;
+    var a = document.createElement('a');
+    a.href = F;
+    a.className = 'btn btn-dark';
+    a.textContent = 'S’inscrire à la newsletter';
+    f.replaceWith(a);
+  });
+  document.querySelectorAll('p').forEach(function (p) {
+    if (p.textContent.indexOf('liste d’attente') > -1) p.textContent = 'Votre adresse est enregistrée après l’envoi du formulaire.';
+  });
+})();
