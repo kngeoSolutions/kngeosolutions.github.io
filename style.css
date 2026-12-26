@@ -117,4 +117,4 @@ h1.h2,h2.h2{font:700 clamp(32px,4vw,48px)/1.2 var(--serif);color:var(--green);ma
 @media(max-width:600px){.section-pad{padding:34px 0}.lux-inner{padding:28px 0 32px;gap:18px}.geo-art{max-width:230px}.lux-place{margin-top:14px}.lux-slogan{padding:8px 0}}
 
 .js .reveal,.reveal{opacity:1!important;transform:none!important}
-.newsletter a.btn-gold{color:#0B3D2E !important}
+.newsletter a.btn-gold,.newsletter a.btn-gold *{color:#0B3D2E !important;-webkit-text-fill-color:#0B3D2E !important;opacity:1 !important}
