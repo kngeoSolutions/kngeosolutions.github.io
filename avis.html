@@ -14,6 +14,7 @@ header a{color:#fff}
 main{max-width:720px;margin:auto;padding:24px 16px}
 h1{color:#0B3D2E;margin:0 0 8px}
 iframe{width:100%;height:1500px;border:0;background:#fff}
+blockquote{margin:0 0 16px;padding:12px 16px;background:#fff;border-left:4px solid #cfb04c;white-space:pre-line}
 </style>
 </head>
 <body>
@@ -26,8 +27,27 @@ iframe{width:100%;height:1500px;border:0;background:#fff}
 <main>
 <h1>Votre avis</h1>
 <p>Vous avez suivi une formation ou utilisé l’un de nos services ? Dites-nous ce que vous en avez pensé.</p>
+<h2>Ce qu’ils en disent</h2>
+<div id="avis-publies" aria-live="polite"><p>Chargement des avis…</p></div>
+<h2>Donner mon avis</h2>
 <iframe src="https://docs.google.com/forms/d/e/1FAIpQLSeASA_rKleJJe6unGMDuXNqsRxCaXdcCNhaPOdXJ9xJNx2RMQ/viewform?embedded=true" title="Formulaire d’avis">Chargement…</iframe>
 <p><a href="https://docs.google.com/forms/d/e/1FAIpQLSeASA_rKleJJe6unGMDuXNqsRxCaXdcCNhaPOdXJ9xJNx2RMQ/viewform">Ouvrir le formulaire dans un nouvel onglet</a></p>
 </main>
+<script>
+var zone=document.getElementById('avis-publies');
+function ajouter(parent,balise,texte){var e=document.createElement(balise);e.textContent=texte;parent.appendChild(e);return e;}
+fetch('https://script.google.com/macros/s/AKfycbz5ruyWIm7QOp9hrP1wS9p0BBjfxNlr6SWzt5OTgH9TM5j7pJ1kfUcrwYz71Uc4rmJp/exec')
+.then(function(r){return r.json();})
+.then(function(liste){
+ zone.textContent='';
+ if(!liste.length){ajouter(zone,'p','Aucun avis publié pour le moment.');return;}
+ liste.forEach(function(a){
+  var b=ajouter(zone,'blockquote','');
+  ajouter(b,'p','« '+a.texte+' »');
+  ajouter(b,'small',[a.service,a.note?'note '+a.note+'/5':''].filter(Boolean).join(', '));
+ });
+})
+.catch(function(){zone.textContent='Les avis ne peuvent pas être affichés pour le moment.';});
+</script>
 </body>
 </html>
