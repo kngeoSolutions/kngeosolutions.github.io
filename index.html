@@ -165,6 +165,26 @@ main .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0
 <p class="eyebrow">AVIS</p>
 <h2>Votre <em>avis.</em></h2>
 <p>Vous avez suivi un cours ou travaillé avec nous ? Partagez votre expérience.</p>
+<div id="avis-publies" aria-live="polite"><p>Chargement des avis…</p></div>
+<script>
+(function(){
+var zone=document.getElementById('avis-publies');
+function ajouter(p,t,x){var e=document.createElement(t);e.textContent=x;p.appendChild(e);return e;}
+fetch('https://script.google.com/macros/s/AKfycbz5ruyWIm7QOp9hrP1wS9p0BBjfxNlr6SWzt5OTgH9TM5j7pJ1kfUcrwYz71Uc4rmJp/exec')
+.then(function(r){return r.json();})
+.then(function(liste){
+zone.textContent='';
+if(!liste.length){ajouter(zone,'p','Aucun avis publié pour le moment.');return;}
+liste.forEach(function(a){
+var b=ajouter(zone,'blockquote','');
+b.style.cssText='margin:0 0 14px;padding:12px 16px;background:#fff;color:#0B3D2E;border-left:4px solid #D4AF37;text-align:left';
+ajouter(b,'p','« '+a.texte+' »');
+ajouter(b,'small',[a.service,a.note?'note '+a.note+'/5':''].filter(Boolean).join(', '));
+});
+})
+.catch(function(){zone.textContent='Les avis ne peuvent pas être affichés pour le moment.';});
+})();
+</script>
 <p><a class="btn btn-gold" href="avis.html">Donner mon avis</a></p>
 </div></section>
 </main>
