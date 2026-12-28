@@ -162,11 +162,6 @@ if(location.hostname.endsWith('.github.io')){
 });
 ;(function () {
   var F = 'https://forms.gle/zEb5uELdi8aVubZu7';
-  document.querySelectorAll('.resources a[href$=".pdf"]').forEach(function (a) {
-    a.href = F;
-    a.removeAttribute('download');
-    a.textContent = 'S’abonner pour télécharger';
-  });
   document.querySelectorAll('form').forEach(function (f) {
     var champs = f.querySelectorAll('input:not([type=hidden]):not([type=checkbox]):not([name=bot-field]), select, textarea');
     if (champs.length !== 1 || champs[0].type !== 'email') return;
