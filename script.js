@@ -175,3 +175,38 @@ if(location.hostname.endsWith('.github.io')){
     if (p.textContent.indexOf('liste d’attente') > -1) p.textContent = 'Votre adresse est enregistrée après l’envoi du formulaire.';
   });
 })();
+/* Formulaires vers info@kngeosolutions.com (via FormSubmit) */
+;(function () {
+  var MAIL = 'info@kngeosolutions.com', ANCIEN = 'khadim70.ndiaye@ucad.edu.sn';
+  document.querySelectorAll('a[href^="mailto:' + ANCIEN + '"]').forEach(function (a) {
+    a.href = a.getAttribute('href').replace(ANCIEN, MAIL);
+    a.textContent = a.textContent.replace(ANCIEN, MAIL);
+  });
+  if (location.hostname.endsWith('.github.io')) return;
+  document.addEventListener('submit', async function (e) {
+    var f = e.target;
+    if (!f.matches('form[data-netlify], form[data-ajax]')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    var d = new FormData(f);
+    if (d.get('bot-field')) return;
+    d.delete('bot-field');
+    d.delete('form-name');
+    d.set('_subject', d.get('subject') || 'Message du site KN GeoSolutions');
+    d.delete('subject');
+    var b = f.querySelector('[type=submit]'), s = f.querySelector('.form-status');
+    if (!s) { s = document.createElement('p'); s.className = 'form-status'; f.append(s); }
+    if (b) b.disabled = true;
+    s.textContent = 'Envoi en cours…';
+    try {
+      var r = await fetch('https://formsubmit.co/ajax/' + MAIL, { method: 'POST', headers: { Accept: 'application/json' }, body: d });
+      var j = await r.json();
+      if (!r.ok || String(j.success) !== 'true') throw new Error(j.message);
+      f.reset();
+      s.textContent = 'Merci, votre message a bien été envoyé.';
+    } catch (err) {
+      s.textContent = 'L’envoi a échoué. Écrivez-nous à ' + MAIL + ' ou sur WhatsApp au +221 77 047 03 31.';
+    }
+    if (b) b.disabled = false;
+  }, true);
+})();
