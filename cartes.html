@@ -13,13 +13,14 @@ button:disabled{opacity:.5}#msg{font-size:14px;min-height:20px}canvas{width:100%
 </style></head><body>
 <header><a href="index.html">← KN GeoSolutions</a><h1>Créer votre carte</h1></header>
 <main>
+<p>Sama Carte est un service payant. Composez ici l’aperçu de votre carte, puis commandez-la.</p>
 <h2>1. Lieu</h2>
 <input id="q" placeholder="Région, département, commune, village, quartier…">
 <button id="find">Rechercher</button>
 <select id="res" hidden></select>
 <h2>2. Type de carte</h2>
 <select id="type"><option value="0,1">Localisation</option><option value="0,1,2,3,6">Routière et transport</option><option value="0,4">Santé</option><option value="0,5">Éducation</option><option value="0,2,7">Eau</option><option value="0,1,4,5,6,7,8,9,12">Infrastructures (toutes)</option><option value="0,1,12">Villages et quartiers</option><option value="0,1,9">Commerces et banques</option><option value="0,1,8">Administration et sécurité</option><option value="0,1,10,17">Lieux de culte et cimetières</option><option value="0,1,11,13">Tourisme, sports et loisirs</option><option value="0,2,18,20">Agriculture et environnement</option><option value="0,14,15">Énergie et télécommunications</option><option value="0,1,2,16">Assainissement</option><option value="0,3,19">Industries, carrières et rail</option></select>
-<button id="go" disabled>Créer la carte</button> <button id="png" disabled>Télécharger PNG</button> <button id="csv" disabled>Données CSV</button>
+<button id="go" disabled>Créer la carte</button> <a href="sama-carte.html" style="display:inline-block;padding:12px 16px;border-radius:8px;background:#D4AF37;color:#0B3D2E;font-weight:700;text-decoration:none">Commander ma carte</a>
 <p><small>Recherchez d’abord un lieu pour activer « Créer la carte ». Après création, touchez la carte pour placer votre site. Pour déplacer un nom, touchez-le puis touchez sa nouvelle place.</small></p>
 <details><summary style="padding:12px 0;font-weight:700">Options : thèmes, couleurs, titre, relevés</summary><div class="g" id="th"></div>
 <p><label><input type="checkbox" id="noms" checked style="width:auto"> Afficher les noms sur la carte</label></p>
@@ -37,7 +38,7 @@ button:disabled{opacity:.5}#msg{font-size:14px;min-height:20px}canvas{width:100%
 <p><textarea id="mine" rows="3" style="width:100%;font-size:16px" placeholder="Compléter avec vos relevés, un par ligne : latitude, longitude, nom"></textarea></p>
 </details>
 <p id="msg" role="status"></p>
-<canvas id="c" width="3200" height="2400"></canvas>
+<canvas id="c" width="1000" height="750"></canvas>
 <p><small>Données © contributeurs OpenStreetMap, parfois incomplètes : vérifiez la carte avant de la publier. Carte incomplète ou erreur ? Écrivez à <a href="mailto:info@kngeosolutions.com?subject=Carte%20incomplète">info@kngeosolutions.com</a>.</small></p>
 </main>
 <script>
@@ -83,7 +84,7 @@ async function overpass(q){for(const u of ['https://overpass-api.de/api/interpre
  throw Error('Serveur de données occupé. Réessayez ou cochez moins de thèmes')}
 const match=(t,f)=>!(t[0]==='Localités'&&!f.tags?.name)&&t.some(s=>{if(s.startsWith('node')&&f.type!=='node')return false;if(s.startsWith('way')&&f.type!=='way')return false;
  const m=s.match(/\[(\w+)(?:(~|=)"?([^"\]]+)"?)?\]/),v=(f.tags||{})[m[1]];return v!==undefined&&(!m[2]||(m[2]==='='?v===m[3]:new RegExp(m[3]).test(v)))});
-$('go').onclick=async()=>{$('go').disabled=true;$('png').disabled=true;$('csv').disabled=true;say('Chargement des données… (jusqu’à 1 minute pour une région)');
+$('go').onclick=async()=>{$('go').disabled=true;say('Chargement des données… (jusqu’à 1 minute pour une région)');
  try{const p=found[$('res').value],R=rings(p.geojson),themes=[...document.querySelectorAll('#th input:checked')].map(i=>TH[i.value]);
  let box,zone,pre='';
  if(R.length){const a=R.flat(),x=a.map(v=>v[0]),y=a.map(v=>v[1]);box=[Math.min(...x),Math.min(...y),Math.max(...x),Math.max(...y)];
@@ -98,10 +99,10 @@ $('go').onclick=async()=>{$('go').disabled=true;$('png').disabled=true;$('csv').
  await new Promise(f=>setTimeout(f,1100));
  const z=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=5&polygon_geojson=1&polygon_threshold=0.003&accept-language=fr&lat=${p.lat}&lon=${p.lon}`);
  RG=z.ok?await z.json():null;
- last=[p,R,box,themes,els];moved={};sel=null;draw(...last);$('png').disabled=false;$('csv').disabled=false;const vide=themes.filter(t=>!els.some(e=>match(t[1],e))).map(t=>t[0]);say('Carte prête.'+(vide.length?' Aucune donnée OpenStreetMap pour : '+vide.join(', ')+'.':''))}catch(e){say(e.message+'.')}
+ last=[p,R,box,themes,els];moved={};sel=null;draw(...last);const vide=themes.filter(t=>!els.some(e=>match(t[1],e))).map(t=>t[0]);say('Carte prête.'+(vide.length?' Aucune donnée OpenStreetMap pour : '+vide.join(', ')+'.':''))}catch(e){say(e.message+'.')}
  $('go').disabled=false};
 function draw(p,R,box,themes,els){
- const c=$('c').getContext('2d');c.setTransform(2,0,0,2,0,0);
+ const c=$('c').getContext('2d');c.setTransform(.625,0,0,.625,0,0);
  const F={x:40,y:130,w:1120,h:1000};
  const k=Math.cos((box[1]+box[3])/2*Math.PI/180),s=Math.max((box[2]-box[0])*k/F.w,(box[3]-box[1])/F.h)*1.12;
  const X=l=>F.x+F.w/2+(l-(box[0]+box[2])/2)*k/s,Y=a=>F.y+F.h/2-(a-(box[1]+box[3])/2)/s;
@@ -181,6 +182,7 @@ function draw(p,R,box,themes,els){
  if(own.length)row('#ff1493','Relevés ajoutés');
  if(m&&m.length===2)row('#d00',$('ptn').value||'Site étudié');
  ['Source : © OpenStreetMap','Coordonnées : WGS 84',($('aut').value?'Réalisation : '+$('aut').value:'Réalisation : KN GeoSolutions'),new Date().toLocaleDateString('fr-FR',{month:'long',year:'numeric'})].forEach((t,i)=>text(t,1200,1112+i*22,16,{m:370}));
+ c.save();c.globalAlpha=.22;c.translate(600,630);c.rotate(-.5);for(let i=-2;i<=2;i++)text('APERÇU · KN GeoSolutions',0,i*190,62,{a:'center',b:1,c:'#0B3D2E'});c.restore();
 }
 $('c').onclick=e=>{if(!last)return;const b=$('c').getBoundingClientRect(),x=(e.clientX-b.left)*1600/b.width,y=(e.clientY-b.top)*1200/b.height,{F,s,k,box}=geo;
  if(x<F.x||x>F.x+F.w||y<F.y||y>F.y+F.h)return;
@@ -193,13 +195,6 @@ $('c').onclick=e=>{if(!last)return;const b=$('c').getBoundingClientRect(),x=(e.c
  if($('add').checked){const n=prompt('Nom du quartier ou village');if(!n)return;$('mine').value+=($('mine').value?'\n':'')+pos+', '+n;draw(...last);say('Nom ajouté.')}
  else{$('pt').value=pos;draw(...last);say('Site placé. Touchez ailleurs pour le déplacer.')}};
 $('mine').onchange=$('pt').onchange=$('ptn').onchange=()=>{if(last)draw(...last)};
-$('csv').onclick=()=>{const[,,,themes,els]=last,q=v=>'"'+String(v??'').replace(/^[=+@-](?!\d)/,"'$&").replace(/"/g,'""')+'"';
- const L=[['theme','nom','type','latitude','longitude'].join(';')];
- for(const t of themes)for(const e of els){if(!match(t[1],e))continue;const o=e.bounds,g=o?{lat:(o.minlat+o.maxlat)/2,lon:(o.minlon+o.maxlon)/2}:e,k=e.tags;
-  L.push([t[0],k.name,k.place||k.amenity||k.highway||k.leisure||k.landuse||'',g.lat,g.lon].map(q).join(';'))}
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+L.join('\n')],{type:'text/csv'}));a.download='donnees-carte.csv';a.click()};
 document.querySelectorAll('.th,.col').forEach(i=>i.oninput=()=>{if(i.dataset.i)TH[i.dataset.i][2]=i.value;if(last)draw(...last)});
-$('type').onchange=()=>{const v=$('type').value.split(',');document.querySelectorAll('#th input[type=checkbox]').forEach(i=>i.checked=v.includes(i.value));if(last)say('Touchez « Créer la carte » pour actualiser.')};
-$('type').onchange();
-$('png').onclick=()=>(sel=null,draw(...last),1)&&$('c').toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='carte-kn-geosolutions.png';a.click()});
+$('c').oncontextmenu=e=>e.preventDefault();
 </script></body></html>
