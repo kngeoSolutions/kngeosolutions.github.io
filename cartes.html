@@ -13,14 +13,22 @@ button:disabled{opacity:.5}#msg{font-size:14px;min-height:20px}canvas{width:100%
 </style></head><body>
 <header><a href="index.html">← KN GeoSolutions</a><h1>Créer votre carte</h1></header>
 <main>
-<p>Sama Carte est un service payant. Composez ici l’aperçu de votre carte, puis commandez-la.</p>
+<p>Composez votre carte gratuitement en aperçu. La carte finale coûte <b>2 300 FCFA</b>.</p>
 <h2>1. Lieu</h2>
 <input id="q" placeholder="Région, département, commune, village, quartier…">
 <button id="find">Rechercher</button>
 <select id="res" hidden></select>
 <h2>2. Type de carte</h2>
 <select id="type"><option value="0,1">Localisation</option><option value="0,1,2,3,6">Routière et transport</option><option value="0,4">Santé</option><option value="0,5">Éducation</option><option value="0,2,7">Eau</option><option value="0,1,4,5,6,7,8,9,12">Infrastructures (toutes)</option><option value="0,1,12">Villages et quartiers</option><option value="0,1,9">Commerces et banques</option><option value="0,1,8">Administration et sécurité</option><option value="0,1,10,17">Lieux de culte et cimetières</option><option value="0,1,11,13">Tourisme, sports et loisirs</option><option value="0,2,18,20">Agriculture et environnement</option><option value="0,14,15">Énergie et télécommunications</option><option value="0,1,2,16">Assainissement</option><option value="0,3,19">Industries, carrières et rail</option></select>
-<button id="go" disabled>Créer la carte</button> <a href="sama-carte.html" style="display:inline-block;padding:12px 16px;border-radius:8px;background:#D4AF37;color:#0B3D2E;font-weight:700;text-decoration:none">Commander ma carte</a>
+<button id="go" disabled>Créer la carte</button> 
+<section id="pay" hidden style="background:#fff;border:2px solid #D4AF37;border-radius:10px;padding:12px;margin-top:10px">
+<b>Commande <span id="ref"></span> : 2 300 FCFA</b>
+<p>1. Payez exactement 2 300 FCFA.<br><a href="https://pay.wave.com/m/M_sn_-gUMFLkb1Mwu/c/sn/" target="_blank" rel="noopener"><button type="button">Payer avec Wave</button></a></p>
+<details><summary>Payer avec Orange Money</summary><p>Scannez ce code avec l’application Orange Money.</p><img src="qr-orange-money.png" alt="QR code marchand Orange Money KN GeoSolutions" style="max-width:240px;width:100%"></details>
+<p>2. Envoyez la preuve de paiement. Vous recevrez votre code après vérification.<br><a id="wa" target="_blank" rel="noopener"><button type="button">Envoyer sur WhatsApp</button></a></p>
+<p>3. Collez le code reçu :</p><input id="code" autocomplete="off"><button type="button" id="ok">Débloquer</button>
+</section>
+<button id="png" disabled>Télécharger PNG</button> <button id="pdf" disabled>Télécharger PDF</button>
 <p><small>Recherchez d’abord un lieu pour activer « Créer la carte ». Après création, touchez la carte pour placer votre site. Pour déplacer un nom, touchez-le puis touchez sa nouvelle place.</small></p>
 <details><summary style="padding:12px 0;font-weight:700">Options : thèmes, couleurs, titre, relevés</summary><div class="g" id="th"></div>
 <p><label><input type="checkbox" id="noms" checked style="width:auto"> Afficher les noms sur la carte</label></p>
@@ -41,6 +49,7 @@ button:disabled{opacity:.5}#msg{font-size:14px;min-height:20px}canvas{width:100%
 <canvas id="c" width="1000" height="750"></canvas>
 <p><small>Données © contributeurs OpenStreetMap, parfois incomplètes : vérifiez la carte avant de la publier. Carte incomplète ou erreur ? Écrivez à <a href="mailto:info@kngeosolutions.com?subject=Carte%20incomplète">info@kngeosolutions.com</a>.</small></p>
 </main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
 const $=i=>document.getElementById(i);
 // [nom, filtres OSM, couleur, type]
@@ -84,7 +93,7 @@ async function overpass(q){for(const u of ['https://overpass-api.de/api/interpre
  throw Error('Serveur de données occupé. Réessayez ou cochez moins de thèmes')}
 const match=(t,f)=>!(t[0]==='Localités'&&!f.tags?.name)&&t.some(s=>{if(s.startsWith('node')&&f.type!=='node')return false;if(s.startsWith('way')&&f.type!=='way')return false;
  const m=s.match(/\[(\w+)(?:(~|=)"?([^"\]]+)"?)?\]/),v=(f.tags||{})[m[1]];return v!==undefined&&(!m[2]||(m[2]==='='?v===m[3]:new RegExp(m[3]).test(v)))});
-$('go').onclick=async()=>{$('go').disabled=true;say('Chargement des données… (jusqu’à 1 minute pour une région)');
+$('go').onclick=async()=>{$('go').disabled=true;$('png').disabled=$('pdf').disabled=true;say('Chargement des données… (jusqu’à 1 minute pour une région)');
  try{const p=found[$('res').value],R=rings(p.geojson),themes=[...document.querySelectorAll('#th input:checked')].map(i=>TH[i.value]);
  let box,zone,pre='';
  if(R.length){const a=R.flat(),x=a.map(v=>v[0]),y=a.map(v=>v[1]);box=[Math.min(...x),Math.min(...y),Math.max(...x),Math.max(...y)];
@@ -99,10 +108,10 @@ $('go').onclick=async()=>{$('go').disabled=true;say('Chargement des données… 
  await new Promise(f=>setTimeout(f,1100));
  const z=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=5&polygon_geojson=1&polygon_threshold=0.003&accept-language=fr&lat=${p.lat}&lon=${p.lon}`);
  RG=z.ok?await z.json():null;
- last=[p,R,box,themes,els];moved={};sel=null;draw(...last);const vide=themes.filter(t=>!els.some(e=>match(t[1],e))).map(t=>t[0]);say('Carte prête.'+(vide.length?' Aucune donnée OpenStreetMap pour : '+vide.join(', ')+'.':''))}catch(e){say(e.message+'.')}
+ paid=false;last=[p,R,box,themes,els];moved={};sel=null;draw(...last);verifier();const vide=themes.filter(t=>!els.some(e=>match(t[1],e))).map(t=>t[0]);say('Carte prête.'+(vide.length?' Aucune donnée OpenStreetMap pour : '+vide.join(', ')+'.':''))}catch(e){say(e.message+'.')}
  $('go').disabled=false};
 function draw(p,R,box,themes,els){
- const c=$('c').getContext('2d');c.setTransform(.625,0,0,.625,0,0);
+ const c=$('c').getContext('2d');c.canvas.width=paid?3200:1000;c.canvas.height=paid?2400:750;c.setTransform(c.canvas.width/1600,0,0,c.canvas.width/1600,0,0);
  const F={x:40,y:130,w:1120,h:1000};
  const k=Math.cos((box[1]+box[3])/2*Math.PI/180),s=Math.max((box[2]-box[0])*k/F.w,(box[3]-box[1])/F.h)*1.12;
  const X=l=>F.x+F.w/2+(l-(box[0]+box[2])/2)*k/s,Y=a=>F.y+F.h/2-(a-(box[1]+box[3])/2)/s;
@@ -182,7 +191,7 @@ function draw(p,R,box,themes,els){
  if(own.length)row('#ff1493','Relevés ajoutés');
  if(m&&m.length===2)row('#d00',$('ptn').value||'Site étudié');
  ['Source : © OpenStreetMap','Coordonnées : WGS 84',($('aut').value?'Réalisation : '+$('aut').value:'Réalisation : KN GeoSolutions'),new Date().toLocaleDateString('fr-FR',{month:'long',year:'numeric'})].forEach((t,i)=>text(t,1200,1112+i*22,16,{m:370}));
- c.save();c.globalAlpha=.22;c.translate(600,630);c.rotate(-.5);for(let i=-2;i<=2;i++)text('APERÇU · KN GeoSolutions',0,i*190,62,{a:'center',b:1,c:'#0B3D2E'});c.restore();
+ if(!paid){c.save();c.globalAlpha=.22;c.translate(600,630);c.rotate(-.5);for(let i=-2;i<=2;i++)text('APERÇU · KN GeoSolutions',0,i*190,62,{a:'center',b:1,c:'#0B3D2E'});c.restore()}
 }
 $('c').onclick=e=>{if(!last)return;const b=$('c').getBoundingClientRect(),x=(e.clientX-b.left)*1600/b.width,y=(e.clientY-b.top)*1200/b.height,{F,s,k,box}=geo;
  if(x<F.x||x>F.x+F.w||y<F.y||y>F.y+F.h)return;
@@ -196,5 +205,22 @@ $('c').onclick=e=>{if(!last)return;const b=$('c').getBoundingClientRect(),x=(e.c
  else{$('pt').value=pos;draw(...last);say('Site placé. Touchez ailleurs pour le déplacer.')}};
 $('mine').onchange=$('pt').onchange=$('ptn').onchange=()=>{if(last)draw(...last)};
 document.querySelectorAll('.th,.col').forEach(i=>i.oninput=()=>{if(i.dataset.i)TH[i.dataset.i][2]=i.value;if(last)draw(...last)});
-$('c').oncontextmenu=e=>e.preventDefault();
+$('type').onchange=()=>{const v=$('type').value.split(',');document.querySelectorAll('#th input[type=checkbox]').forEach(i=>i.checked=v.includes(i.value));if(last)say('Touchez « Créer la carte » pour actualiser.')};
+$('type').onchange();
+// paiement : le code est la signature de la référence de commande
+const PUB={"key_ops":["verify"],"ext":true,"kty":"EC","x":"HbtLoxxmJ9oXASOoqENU1oO6S1axyMBQmh8rkkopJtU","y":"oyMaa0CjcEtx1lNdgkHXSg-f9m75ClcF9wLj5nW4JQY","crv":"P-256"};
+let paid=false;
+const lire=k=>{try{return localStorage.getItem(k)}catch(e){return null}},ecrire=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+let appareil=lire('kn-id');if(!appareil){appareil=Math.random().toString(36).slice(2,6).toUpperCase();ecrire('kn-id',appareil)}
+const ref=()=>{const[p,,,t]=last;return 'KN-'+p.osm_type[0].toUpperCase()+p.osm_id+'-'+(t.map(v=>TH.indexOf(v)).sort((a,b)=>a-b).join('.')||'0')+'-'+appareil};
+async function valide(code,r){try{const b=Uint8Array.from(atob(code.replace(/\s/g,'').replace(/-/g,'+').replace(/_/g,'/')),x=>x.charCodeAt(0));
+ const k=await crypto.subtle.importKey('jwk',PUB,{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
+ return await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},k,b,new TextEncoder().encode(r))}catch(e){return false}}
+async function verifier(){const r=ref(),c=lire(r);paid=!!c&&await valide(c,r);
+ $('ref').textContent=r;$('wa').href='https://wa.me/221770470331?text='+encodeURIComponent('Bonjour, j’ai payé 2 300 FCFA pour la commande '+r+'. Voici ma preuve de paiement.');
+ $('pay').hidden=paid;$('png').disabled=$('pdf').disabled=!paid;draw(...last);return paid}
+$('ok').onclick=async()=>{const r=ref();if(await valide($('code').value,r)){ecrire(r,$('code').value);await verifier();say('Paiement validé : téléchargez votre carte.')}else say('Code incorrect pour cette commande. Vérifiez que vous l’avez copié en entier.')};
+const image=f=>{sel=null;draw(...last);f()};
+$('png').onclick=()=>paid&&image(()=>$('c').toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='carte-kn-geosolutions.png';a.click()}));
+$('pdf').onclick=()=>{if(!paid)return;if(!window.jspdf)return say('Module PDF non chargé. Vérifiez la connexion.');image(()=>{const d=new jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4'});d.addImage($('c').toDataURL('image/jpeg',.95),'JPEG',8.5,0,280,210);d.save('carte-kn-geosolutions.pdf')})};
 </script></body></html>
