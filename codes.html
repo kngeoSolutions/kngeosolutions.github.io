@@ -1,0 +1,15 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Codes Sama Carte (privé)</title>
+<meta name="claude:search" content="Outil privé qui produit un code de déblocage à partir d’une référence de commande. Formulaire simple vert et or.">
+<meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>:root{--bg:#f6f7f5;--fg:#0B3D2E;color-scheme:light}@media(prefers-color-scheme:dark){:root{--bg:#0f1a16;--fg:#eef3ee;color-scheme:dark}}body{margin:0;padding:18px;font-family:system-ui;background:var(--bg);color:var(--fg)}input,textarea,button{width:100%;box-sizing:border-box;font-size:16px;padding:12px;margin:6px 0;border-radius:8px;border:1px solid #888}button{background:#D4AF37;color:#0B3D2E;font-weight:700}</style></head><body>
+<h1>Codes Sama Carte</h1><p>Vérifiez d’abord que les 2 300 FCFA sont bien reçus.</p>
+<input id="p" type="password" placeholder="Mot de passe" autocapitalize="off"><input id="r" placeholder="Référence : KN-…"><button id="g">Créer le code</button><textarea id="o" rows="4" readonly></textarea><button id="cp">Copier</button><p id="m" role="status"></p>
+<script>const D={s:'yT2jSZ/iAhhMRrDQsLIM2g==',i:'eB/JHz3gyIGVMD3i',d:'w7fda1/zxdi6MLfEhHK6GHo/jZDMAKDYqORUFymYqIj5XJQSBqI1ImUrHTYw+gpbktQu15Nf1PJwS2WKDFcNHUhGSq8DygIcWr3M52x65cA+WkLPiJyzHPMEUhQMo6CWteLT+yxmC6OrZKWWxlGcbI5uoSGPvNoIF62DjbC37INoVw7BlwMWByKj9I46HyxZPyFxiZMmyoKbWAPvChUL6wjaRBViTDc1eeAWjoh/logPva9Tx7RKF2qakjHhVP0x6vyUK8N+ctIm3d8bdagEYF2LTcoPs9iMhCcS4icg'},u=t=>Uint8Array.from(atob(t),x=>x.charCodeAt(0)),$=i=>document.getElementById(i);
+$('g').onclick=async()=>{const r=$('r').value.match(/KN-[NWR]\d+-[\d.]+-[A-Z0-9]+/);if(!r){$('m').textContent='Référence non reconnue.';return}
+$('m').textContent='Calcul…';let k;try{const base=await crypto.subtle.importKey('raw',new TextEncoder().encode($('p').value.trim().toLowerCase()),'PBKDF2',false,['deriveKey']);
+const K=await crypto.subtle.deriveKey({name:'PBKDF2',salt:u(D.s),iterations:300000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
+const j=await crypto.subtle.decrypt({name:'AES-GCM',iv:u(D.i)},K,u(D.d));
+k=await crypto.subtle.importKey('jwk',JSON.parse(new TextDecoder().decode(j)),{name:'ECDSA',namedCurve:'P-256'},false,['sign'])}catch(e){$('m').textContent='Mot de passe incorrect.';return}
+const b=await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},k,new TextEncoder().encode(r[0]));
+$('o').value=btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');$('m').textContent='Code créé pour '+r[0]};
+$('cp').onclick=async()=>{$('o').select();try{await navigator.clipboard.writeText($('o').value);$('m').textContent='Code copié.'}catch(e){$('m').textContent='Copiez le code sélectionné.'}};</script></body></html>
