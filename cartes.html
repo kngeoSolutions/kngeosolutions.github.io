@@ -110,7 +110,7 @@ $('go').onclick=async()=>{$('go').disabled=true;$('png').disabled=$('pdf').disab
  await new Promise(f=>setTimeout(f,1100));
  const z=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=5&polygon_geojson=1&polygon_threshold=0.003&accept-language=fr&lat=${p.lat}&lon=${p.lon}`);
  RG=z.ok?await z.json():null;
- paid=false;last=[p,R,box,themes,els];moved={};sel=null;draw(...last);verifier();const vide=themes.filter(t=>!els.some(e=>match(t[1],e))).map(t=>t[0]);say('Carte prête.'+(vide.length?' Aucune donnée OpenStreetMap pour : '+vide.join(', ')+'.':''))}catch(e){say(e.message+'.')}
+ paid=false;last=[p,R,box,themes,els];moved={};sel=null;draw(...last);verifier();ecrire('kn-derniere',ref());const vide=themes.filter(t=>!els.some(e=>match(t[1],e))).map(t=>t[0]);say('Carte prête.'+(vide.length?' Aucune donnée OpenStreetMap pour : '+vide.join(', ')+'.':''))}catch(e){say(e.message+'.')}
  $('go').disabled=false};
 function draw(p,R,box,themes,els){
  const c=$('c').getContext('2d');c.canvas.width=paid?3200:1000;c.canvas.height=paid?2400:750;c.setTransform(c.canvas.width/1600,0,0,c.canvas.width/1600,0,0);
@@ -226,9 +226,9 @@ $('ok').onclick=async()=>{const r=ref();if(await valide($('code').value,r)){ecri
 // champs conservés sur l'appareil, puis ouverture directe par le lien reçu
 const CH=['titre','aut','mine','pt','ptn'];
 $('go').addEventListener('click',()=>ecrire('kn-champs',JSON.stringify(CH.map(i=>$(i).value))));
-async function ouvrir(){const m=location.hash.match(/^#(KN-([NWR])(\d+)-([\d.]+)-([A-Z0-9]+)):([\w-]+)$/);if(!m)return;const[,r,type,id,th,app,code]=m;
- if(!await valide(code,r))return say('Lien incorrect. Demandez-le à nouveau.');
- ecrire(r,code);appareil=app;say('Ouverture de votre carte…');
+async function ouvrir(){const h=location.hash||'#'+(lire('kn-derniere')||'');const m=h.match(/^#(KN-([NWR])(\d+)-([\d.]+)-([A-Z0-9]+))(?::([\w-]+))?$/);if(!m)return;const[,r,type,id,th,app,code]=m;
+ if(code){if(!await valide(code,r))return say('Lien incorrect. Demandez-le à nouveau.');ecrire(r,code)}
+ appareil=app;say('Ouverture de votre carte…');
  try{const x=await fetch(`https://nominatim.openstreetmap.org/lookup?format=jsonv2&polygon_geojson=1&polygon_threshold=0.0003&accept-language=fr&osm_ids=${type}${id}`);
   found=await x.json();if(!found.length)throw 0;
   $('res').replaceChildren(new Option(actuel(found[0].display_name),0));$('res').hidden=false;
