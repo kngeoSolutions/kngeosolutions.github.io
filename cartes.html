@@ -17,7 +17,11 @@ button:disabled{opacity:.5}#msg{font-size:14px;min-height:20px}canvas{width:100%
 <input id="q" placeholder="Région, département, commune, village, quartier…">
 <button id="find">Rechercher</button>
 <select id="res" hidden></select>
-<h2>2. Thèmes</h2><div class="g" id="th"></div>
+<h2>2. Type de carte</h2>
+<select id="type"><option value="0,1">Localisation</option><option value="0,1,2,3,6">Routière et transport</option><option value="0,4">Santé</option><option value="0,5">Éducation</option><option value="0,2,7">Eau</option><option value="0,1,4,5,6,7,8,9,12">Infrastructures (toutes)</option></select>
+<button id="go" disabled>Créer la carte</button> <button id="png" disabled>Télécharger PNG</button> <button id="csv" disabled>Données CSV</button>
+<p><small>Recherchez d’abord un lieu pour activer « Créer la carte ». Après création, touchez la carte pour placer votre site.</small></p>
+<details><summary style="padding:12px 0;font-weight:700">Options : thèmes, couleurs, titre, relevés</summary><div class="g" id="th"></div>
 <p><label><input type="checkbox" id="noms" checked style="width:auto"> Afficher les noms sur la carte</label></p>
 <p>Limites : <label><input type="checkbox" class="lim" value="8" checked style="width:auto">communes</label> <label><input type="checkbox" class="lim" value="6" checked style="width:auto">départements</label> <label><input type="checkbox" class="lim" value="4" checked style="width:auto">régions</label></p>
 <p><label><input type="checkbox" id="add" style="width:auto"> Toucher la carte ajoute un quartier ou village (au lieu du site)</label></p>
@@ -31,10 +35,9 @@ button:disabled{opacity:.5}#msg{font-size:14px;min-height:20px}canvas{width:100%
 <select id="ray"><option value="1">Lieu sans limite : rayon 1 km</option><option value="2">Rayon 2 km</option><option value="5">Rayon 5 km</option></select>
 </div>
 <p><textarea id="mine" rows="3" style="width:100%;font-size:16px" placeholder="Compléter avec vos relevés, un par ligne : latitude, longitude, nom"></textarea></p>
-<button id="go" disabled>Créer la carte</button> <button id="png" disabled>Télécharger PNG</button> <button id="csv" disabled>Données CSV</button>
-<p><small>Recherchez d’abord un lieu pour activer « Créer la carte ». Après création, touchez la carte pour placer votre site.</small></p>
+</details>
 <p id="msg" role="status"></p>
-<canvas id="c" width="1600" height="1200"></canvas>
+<canvas id="c" width="3200" height="2400"></canvas>
 <p><small>Données © contributeurs OpenStreetMap, parfois incomplètes : vérifiez la carte avant de la publier. Carte incomplète ou erreur ? Écrivez à <a href="mailto:info@kngeosolutions.com?subject=Carte%20incomplète">info@kngeosolutions.com</a>.</small></p>
 </main>
 <script>
@@ -98,7 +101,8 @@ $('go').onclick=async()=>{$('go').disabled=true;$('png').disabled=true;$('csv').
  last=[p,R,box,themes,els];draw(...last);$('png').disabled=false;$('csv').disabled=false;const vide=themes.filter(t=>!els.some(e=>match(t[1],e))).map(t=>t[0]);say('Carte prête.'+(vide.length?' Aucune donnée OpenStreetMap pour : '+vide.join(', ')+'.':''))}catch(e){say(e.message+'.')}
  $('go').disabled=false};
 function draw(p,R,box,themes,els){
- const c=$('c').getContext('2d'),F={x:40,y:130,w:1120,h:1000};
+ const c=$('c').getContext('2d');c.setTransform(2,0,0,2,0,0);
+ const F={x:40,y:130,w:1120,h:1000};
  const k=Math.cos((box[1]+box[3])/2*Math.PI/180),s=Math.max((box[2]-box[0])*k/F.w,(box[3]-box[1])/F.h)*1.12;
  const X=l=>F.x+F.w/2+(l-(box[0]+box[2])/2)*k/s,Y=a=>F.y+F.h/2-(a-(box[1]+box[3])/2)/s;
  const path=(rs,fx,fy,close)=>{c.beginPath();for(const r of rs){r.forEach((v,i)=>c[i?'lineTo':'moveTo'](fx(v[0]),fy(v[1])));if(close)c.closePath()}};
@@ -185,5 +189,7 @@ $('csv').onclick=()=>{const[,,,themes,els]=last,q=v=>'"'+String(v??'').replace(/
   L.push([t[0],k.name,k.place||k.amenity||k.highway||k.leisure||k.landuse||'',g.lat,g.lon].map(q).join(';'))}
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+L.join('\n')],{type:'text/csv'}));a.download='donnees-carte.csv';a.click()};
 document.querySelectorAll('.th,.col').forEach(i=>i.oninput=()=>{if(i.dataset.i)TH[i.dataset.i][2]=i.value;if(last)draw(...last)});
+$('type').onchange=()=>{const v=$('type').value.split(',');document.querySelectorAll('#th input[type=checkbox]').forEach(i=>i.checked=v.includes(i.value));if(last)say('Touchez « Créer la carte » pour actualiser.')};
+$('type').onchange();
 $('png').onclick=()=>$('c').toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='carte-kn-geosolutions.png';a.click()});
 </script></body></html>
