@@ -19,7 +19,7 @@ button:disabled{opacity:.5}#msg{font-size:14px;min-height:20px}canvas{width:100%
 <select id="res" hidden></select>
 <h2>2. Thèmes</h2><div class="g" id="th"></div>
 <p><label><input type="checkbox" id="noms" checked style="width:auto"> Afficher les noms sur la carte</label></p>
-<p>Limites : <label><input type="checkbox" class="lim" value="8" checked style="width:auto">communes</label> <label><input type="checkbox" class="lim" value="6" style="width:auto">départements</label> <label><input type="checkbox" class="lim" value="4" style="width:auto">régions</label></p>
+<p>Limites : <label><input type="checkbox" class="lim" value="8" checked style="width:auto">communes</label> <label><input type="checkbox" class="lim" value="6" checked style="width:auto">départements</label> <label><input type="checkbox" class="lim" value="4" checked style="width:auto">régions</label></p>
 <p><label><input type="checkbox" id="add" style="width:auto"> Toucher la carte ajoute un quartier ou village (au lieu du site)</label></p>
 <h2>3. Habillage</h2>
 <div class="g">
@@ -118,10 +118,17 @@ function draw(p,R,box,themes,els){
   const q=[[x+9,y+5],[x-w-9,y+5],[x-w/2,y-10],[x-w/2,y+z+8]].find(([a,b])=>a>F.x&&a+w<F.x+F.w&&!used.some(u=>a<u[2]&&a+w>u[0]&&b-z<u[3]&&b>u[1]));
   if(!q)continue;used.push([q[0],q[1]-z,q[0]+w,q[1]]);c.textAlign='left';c.strokeStyle='#fff';c.lineWidth=3;c.strokeText(n,...q);text(n,...q,z,{b:big})}}
  c.restore();
- const LIM={4:['#000',4,[18,6],'Limite de région'],6:['#444',2.5,[10,5],'Limite de département'],8:['#777',1.5,[4,4],'Limite de commune']},seen=new Set();
+ const LIM={4:['#000',4,[18,6],'Limite de région'],6:['#444',2.5,[10,5],'Limite de département'],8:['#777',1.5,[4,4],'Limite de commune']},seen=new Set(),admin=[];
  for(const lv of ['8','6','4'])for(const e of els){if(e.type!=='relation'||e.tags?.boundary!=='administrative'||e.tags.admin_level!==lv)continue;const[col,w,dash]=LIM[lv];seen.add(lv);
   c.setLineDash(dash);c.strokeStyle=col;c.lineWidth=w;for(const m of e.members)if(m.type==='way'&&m.geometry){path([m.geometry.map(g=>[g.lon,g.lat])],X,Y);c.stroke()}
-  c.setLineDash([]);const o=e.bounds;if(o&&e.tags.name){const x=X((o.minlon+o.maxlon)/2),y=Y((o.minlat+o.maxlat)/2);if(e.tags.name!==name)text(e.tags.name,x,y,18,{a:'center',c:col})}}
+  c.setLineDash([]);if(e.tags.name)admin.push([lv,e.tags.name,e.members.filter(m=>m.type==='way'&&m.geometry&&m.role!=='subarea').flatMap(m=>m.geometry.slice(1).map((g,i)=>[X(m.geometry[i].lon),Y(m.geometry[i].lat),X(g.lon),Y(g.lat)]))])}
+ // nom placé à l’intérieur de la partie visible de chaque territoire
+ const pris=[];for(const[lv,n,seg] of admin){const z={4:28,6:23,8:19}[lv],pts=[];
+  for(let i=1;i<30;i++)for(let j=1;j<30;j++){const x=F.x+F.w*i/30,y=F.y+F.h*j/30;let t=false;for(const[a,b,d,e]of seg)if((b>y)!==(e>y)&&x<(d-a)*(y-b)/(e-b)+a)t=!t;if(t)pts.push([x,y])}
+  if(!pts.length)continue;const mx=pts.reduce((v,p)=>v+p[0],0)/pts.length,my=pts.reduce((v,p)=>v+p[1],0)/pts.length;
+  const label=(lv==='4'&&!/région/i.test(n)?'Région de ':lv==='6'&&!/département/i.test(n)?'Département de ':'')+n;c.font=`bold ${z}px Arial`;const w=c.measureText(label).width;
+  const q=pts.sort((a,b)=>Math.hypot(a[0]-mx,a[1]-my)-Math.hypot(b[0]-mx,b[1]-my)).find(([x,y])=>x-w/2>F.x&&x+w/2<F.x+F.w&&!pris.some(u=>x-w/2<u[2]&&x+w/2>u[0]&&y-z<u[3]&&y>u[1]));
+  if(!q)continue;pris.push([q[0]-w/2,q[1]-z,q[0]+w/2,q[1]+4]);c.textAlign='center';c.strokeStyle='#fff';c.lineWidth=5;c.strokeText(label,...q);text(label,...q,z,{a:'center',b:1,c:LIM[lv][0]})}
  if(R.length){path(R,X,Y,true);c.strokeStyle='#111';c.lineWidth=2.5;c.stroke()}
  const m=$('pt').value.match(/-?\d+(\.\d+)?/g);
  if(m&&m.length===2){const x=X(+m[1]),y=Y(+m[0]);dot(x,y,'#d00',12);text($('ptn').value||'Site étudié',x+16,y+7,24,{b:1})}
