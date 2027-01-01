@@ -18,6 +18,7 @@ button:disabled{opacity:.5}#msg{font-size:14px;min-height:20px}canvas{width:100%
 <button id="find">Rechercher</button>
 <select id="res" hidden></select>
 <h2>2. Thèmes</h2><div class="g" id="th"></div>
+<p><label><input type="checkbox" id="noms" checked style="width:auto"> Afficher les noms sur la carte</label></p>
 <h2>3. Habillage</h2>
 <div class="g">
 <input id="titre" placeholder="Titre (automatique)">
@@ -26,7 +27,8 @@ button:disabled{opacity:.5}#msg{font-size:14px;min-height:20px}canvas{width:100%
 <input id="ptn" placeholder="Nom du site (facultatif)" autocomplete="off">
 <select id="ray"><option value="1">Lieu sans limite : rayon 1 km</option><option value="2">Rayon 2 km</option><option value="5">Rayon 5 km</option></select>
 </div>
-<button id="go" disabled>Créer la carte</button> <button id="png" disabled>Télécharger PNG</button>
+<p><textarea id="mine" rows="3" style="width:100%;font-size:16px" placeholder="Compléter avec vos relevés, un par ligne : latitude, longitude, nom"></textarea></p>
+<button id="go" disabled>Créer la carte</button> <button id="png" disabled>Télécharger PNG</button> <button id="csv" disabled>Données CSV</button>
 <p><small>Recherchez d’abord un lieu pour activer « Créer la carte ». Après création, touchez la carte pour placer votre site.</small></p>
 <p id="msg" role="status"></p>
 <canvas id="c" width="1600" height="1200"></canvas>
@@ -48,9 +50,18 @@ const TH=[
 ['Commerces et banques',['nwr[amenity~"^(marketplace|bank|atm)$"]'],'#b8860b','p'],
 ['Lieux de culte',['nwr[amenity=place_of_worship]'],'#1e8449','p'],
 ['Tourisme',['nwr[tourism~"^(hotel|museum|attraction|guest_house)$"]'],'#8d5524','p'],
-['Localités',['node[place~"^(city|town|village|suburb|neighbourhood|quarter)$"]'],'#000000','p']];
+['Localités',['nwr[place~"^(city|town|village|suburb|neighbourhood|quarter|hamlet|locality|isolated_dwelling)$"]'],'#000000','p'],
+['Sports et loisirs',['nwr[leisure~"^(stadium|pitch|sports_centre|park|playground)$"]'],'#7cb342','p'],
+['Énergie',['nwr[power~"^(substation|plant)$"]','way[power=line]'],'#f1c40f','p'],
+['Télécommunications',['nwr[man_made~"^(mast|communications_tower)$"]'],'#16a085','p'],
+['Déchets et assainissement',['nwr[amenity~"^(toilets|waste_disposal|recycling)$"]','nwr[man_made=wastewater_plant]'],'#795548','p'],
+['Cimetières',['nwr[landuse=cemetery]'],'#607d8b','p'],
+['Agriculture',['way[landuse~"^(farmland|orchard|meadow)$"]'],'#c5e1a5','a'],
+['Zones industrielles et carrières',['way[landuse~"^(industrial|quarry)$"]'],'#c9b6d6','a'],
+['Forêts et zones humides',['way[landuse=forest]','way[natural~"^(wood|wetland)$"]'],'#81c784','a'],
+['Bâtiments (petite zone)',['way[building]'],'#a1887f','a']];
 $('th').innerHTML=TH.map((t,i)=>`<label><input type="checkbox" value="${i}" ${i==0?'checked':''}>${t[0]}</label>`).join('');
-let found=[],SN=null,last=null,geo=null;
+let found=[],RG=null,SN=null,last=null,geo=null;
 const say=m=>$('msg').textContent=m;
 const nom=async p=>{const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&polygon_geojson=1&accept-language=fr&countrycodes=sn&'+p);if(!r.ok)throw Error('Recherche indisponible');return r.json()};
 $('find').onclick=async()=>{const q=$('q').value.trim();if(!q)return;say('Recherche…');
@@ -65,15 +76,18 @@ async function overpass(q){for(const u of ['https://overpass-api.de/api/interpre
  throw Error('Serveur de données occupé. Réessayez ou cochez moins de thèmes')}
 const match=(t,f)=>t.some(s=>{if(s.startsWith('node')&&f.type!=='node')return false;if(s.startsWith('way')&&f.type!=='way')return false;
  const m=s.match(/\[(\w+)(?:(~|=)"?([^"\]]+)"?)?\]/),v=(f.tags||{})[m[1]];return v!==undefined&&(!m[2]||(m[2]==='='?v===m[3]:new RegExp(m[3]).test(v)))});
-$('go').onclick=async()=>{$('go').disabled=true;$('png').disabled=true;say('Chargement des données… (jusqu’à 1 minute pour une région)');
+$('go').onclick=async()=>{$('go').disabled=true;$('png').disabled=true;$('csv').disabled=true;say('Chargement des données… (jusqu’à 1 minute pour une région)');
  try{const p=found[$('res').value],R=rings(p.geojson),themes=[...document.querySelectorAll('#th input:checked')].map(i=>TH[i.value]);
  let box,zone,pre='';
  if(R.length){const a=R.flat(),x=a.map(v=>v[0]),y=a.map(v=>v[1]);box=[Math.min(...x),Math.min(...y),Math.max(...x),Math.max(...y)];
   pre=`area(${(p.osm_type==='relation'?36e8:24e8)+p.osm_id})->.a;`;zone='(area.a)'}
  else{const km=+$('ray').value,la=+p.lat,lo=+p.lon,dy=km/111.2,dx=dy/Math.cos(la*Math.PI/180);box=[lo-dx,la-dy,lo+dx,la+dy];zone=`(around:${km*1000},${la},${lo})`}
- const els=themes.length?await overpass(`[out:json][timeout:90];${pre}(${themes.flatMap(t=>t[1]).map(s=>s+zone+';').join('')});out geom center;`):[];
+ const els=themes.length?await overpass(`[out:json][timeout:90];${pre}(${themes.flatMap(t=>t[1]).map(s=>s+zone+';').join('')});out geom;`):[];
  if(!SN)SN=rings((await nom('limit=1&polygon_threshold=0.01&country=Senegal'))[0].geojson);
- last=[p,R,box,themes,els];draw(...last);$('png').disabled=false;say('Carte prête.')}catch(e){say(e.message+'.')}
+ await new Promise(f=>setTimeout(f,1100));
+ const z=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=5&polygon_geojson=1&polygon_threshold=0.003&accept-language=fr&lat=${p.lat}&lon=${p.lon}`);
+ RG=z.ok?await z.json():null;
+ last=[p,R,box,themes,els];draw(...last);$('png').disabled=false;$('csv').disabled=false;const vide=themes.filter(t=>!els.some(e=>match(t[1],e))).map(t=>t[0]);say('Carte prête.'+(vide.length?' Aucune donnée OpenStreetMap pour : '+vide.join(', ')+'.':''))}catch(e){say(e.message+'.')}
  $('go').disabled=false};
 function draw(p,R,box,themes,els){
  const c=$('c').getContext('2d'),F={x:40,y:130,w:1120,h:1000};
@@ -87,15 +101,21 @@ function draw(p,R,box,themes,els){
  text($('titre').value||(themes.length>1?'Carte thématique : ':themes[0]&&themes[0][0]!=='Routes'?themes[0][0]+' : ':themes[0]?'Réseau routier : ':'Localisation : ')+name,800,80,44,{a:'center',b:1,c:'#0B3D2E'});
  c.save();c.beginPath();c.rect(F.x,F.y,F.w,F.h);c.clip();
  if(R.length){path(R,X,Y,true);c.fillStyle='#f5edc9';c.fill('evenodd');c.save();c.clip('evenodd')}else c.save();
- const count=themes.map(()=>0);
+ const count=themes.map(()=>0),labels=[];
+ themes=[...themes].sort((a,b)=>(b[3]==='a')-(a[3]==='a'));
  themes.forEach((t,i)=>{for(const e of els){if(!match(t[1],e))continue;
-  if(t[3]==='l'){if(!e.geometry)continue;count[i]++;path([e.geometry.map(g=>[g.lon,g.lat])],X,Y);c.strokeStyle=t[2];c.lineWidth=t[0]==='Rues'?1:t[0]==='Routes'?3:2;c.stroke()}
-  else{const g=e.center||e;if(g.lat===undefined)continue;count[i]++;dot(X(g.lon),Y(g.lat),t[2]);
-   if(t[0]==='Localités'&&e.tags.name)text(e.tags.name,X(g.lon)+9,Y(g.lat)+5,18)}}});
+  if(t[3]==='a'){if(!e.geometry)continue;count[i]++;path([e.geometry.map(g=>[g.lon,g.lat])],X,Y,true);c.fillStyle=t[2];c.fill()}
+  else if(t[3]==='l'){if(!e.geometry)continue;count[i]++;path([e.geometry.map(g=>[g.lon,g.lat])],X,Y);c.strokeStyle=t[2];c.lineWidth=t[0]==='Rues'?1:t[0]==='Routes'?3:2;c.stroke()}
+  else{const o=e.bounds,g=o?{lat:(o.minlat+o.maxlat)/2,lon:(o.minlon+o.maxlon)/2}:e;if(g.lat===undefined)continue;count[i]++;dot(X(g.lon),Y(g.lat),t[2]);
+   if(e.tags.name)labels.push([e.tags.name,X(g.lon)+9,Y(g.lat)+5,t[0]==='Localités'])}}});
+ if($('noms').checked){const used=[];for(const[n,x,y,big] of labels.sort((a,b)=>b[3]-a[3])){const z=big?18:14;c.font=`${big?'bold ':''}${z}px Arial`;const w=c.measureText(n).width;
+  if(used.some(u=>x<u[2]&&x+w>u[0]&&y-z<u[3]&&y>u[1]))continue;used.push([x,y-z,x+w,y]);c.strokeStyle='#fff';c.lineWidth=3;c.textAlign='left';c.strokeText(n,x,y);text(n,x,y,z,{b:big})}}
  c.restore();
  if(R.length){path(R,X,Y,true);c.strokeStyle='#111';c.lineWidth=2.5;c.stroke()}
  const m=$('pt').value.match(/-?\d+(\.\d+)?/g);
  if(m&&m.length===2){const x=X(+m[1]),y=Y(+m[0]);dot(x,y,'#d00',12);text($('ptn').value||'Site étudié',x+16,y+7,24,{b:1})}
+ const own=$('mine').value.split('\n').map(l=>l.match(/^\s*(-?\d+(?:\.\d+)?)\s*[,; ]\s*(-?\d+(?:\.\d+)?)[,; ]*(.*)$/)).filter(Boolean);
+ for(const o of own){const x=X(+o[2]),y=Y(+o[1]);dot(x,y,'#ff1493',8);text(o[3],x+11,y+6,18)}
  c.restore();c.strokeStyle='#111';c.lineWidth=2;c.strokeRect(F.x,F.y,F.w,F.h);
  geo={F,s,k,box};
  // coordonnées des angles
@@ -113,20 +133,33 @@ function draw(p,R,box,themes,els){
  // échelle
  const kmpx=s*111.2,n=10**Math.floor(Math.log10(kmpx*250)),L=[5,2,1].map(v=>v*n).find(v=>v<=kmpx*250);
  c.fillRect(70,1090,L/kmpx,8);text('0',70,1080,20);text(L>=1?L+' km':L*1000+' m',70+L/kmpx,1080,20,{a:'center'});
- // carte de situation
- text('Situation au Sénégal',1390,155,24,{a:'center',b:1});
- const sx=l=>1200+(l+17.6)*60,sy=a=>180+(16.75-a)*62;path(SN,sx,sy,true);c.fillStyle='#eee';c.fill();c.strokeStyle='#555';c.lineWidth=1;c.stroke();dot(sx(+p.lon),sy(+p.lat),'#d00',9);
+ // deux cartes de situation : pays puis région
+ const G=rings(RG&&RG.geojson),gn=RG&&RG.name||'Région';
+ const inset=(title,top,h,base,hi,col)=>{text(title,1390,top+22,20,{a:'center',b:1,m:370});c.strokeStyle='#555';c.lineWidth=1;c.strokeRect(1200,top,380,h);
+  const a=base.flat();if(!a.length){text('indisponible',1390,top+h/2,18,{a:'center'});return}
+  const x=a.map(v=>v[0]),y=a.map(v=>v[1]),x0=Math.min(...x),x1=Math.max(...x),y0=Math.min(...y),y1=Math.max(...y),q=Math.max((x1-x0)*k/350,(y1-y0)/(h-50));
+  const fx=l=>1390+(l-(x0+x1)/2)*k/q,fy=v=>top+32+(h-40)/2-(v-(y0+y1)/2)/q;
+  path(base,fx,fy,true);c.fillStyle='#eee';c.fill('evenodd');c.stroke();
+  if(hi.length){path(hi,fx,fy,true);c.fillStyle=col;c.fill('evenodd');c.stroke()}dot(fx(+p.lon),fy(+p.lat),'#d00',5)};
+ inset('Situation au Sénégal',130,230,SN,G,'#e8c65a');
+ inset('Région : '+gn,375,250,G,R,'#e8c65a');
  // légende
- let y=500;text('Légende',1200,y,30,{b:1});
- const row=(col,label,line)=>{y+=34;if(line){c.fillStyle=col;c.fillRect(1200,y-9,30,5)}else dot(1215,y-7,col);text(label,1245,y,21,{m:320})};
- if(R.length){y+=34;c.fillStyle='#f5edc9';c.fillRect(1200,y-20,30,20);c.strokeStyle='#111';c.strokeRect(1200,y-20,30,20);text(name,1245,y,21,{m:320})}
- themes.forEach((t,i)=>row(t[2],`${t[0]} (${count[i]||'aucune donnée'})`,t[3]==='l'));
+ const nr=count.filter(n=>n).length+3,step2=Math.min(25,400/nr);let y=662;text('Légende',1200,y,24,{b:1});
+ const row=(col,label,line)=>{y+=step2;if(line){c.fillStyle=col;c.fillRect(1200,y-9,30,5)}else dot(1215,y-7,col);text(label,1245,y,18,{m:330})};
+ if(R.length){y+=27;c.fillStyle='#f5edc9';c.fillRect(1200,y-15,30,16);c.strokeStyle='#111';c.strokeRect(1200,y-15,30,16);text(name,1245,y,18,{m:330})}
+ themes.forEach((t,i)=>{if(count[i])row(t[2],`${t[0]} (${count[i]})`,t[3]!=='p')});
+ if(own.length)row('#ff1493',`Relevés ajoutés (${own.length})`);
  if(m&&m.length===2)row('#d00',$('ptn').value||'Site étudié');
- ['Source : © OpenStreetMap','Coordonnées : WGS 84',($('aut').value?'Réalisation : '+$('aut').value:'Réalisation : KN GeoSolutions'),new Date().toLocaleDateString('fr-FR',{month:'long',year:'numeric'})].forEach((t,i)=>text(t,1200,1030+i*30,20,{m:370}));
+ ['Source : © OpenStreetMap','Coordonnées : WGS 84',($('aut').value?'Réalisation : '+$('aut').value:'Réalisation : KN GeoSolutions'),new Date().toLocaleDateString('fr-FR',{month:'long',year:'numeric'})].forEach((t,i)=>text(t,1200,1112+i*22,16,{m:370}));
 }
 $('c').onclick=e=>{if(!last)return;const b=$('c').getBoundingClientRect(),x=(e.clientX-b.left)*1600/b.width,y=(e.clientY-b.top)*1200/b.height,{F,s,k,box}=geo;
  if(x<F.x||x>F.x+F.w||y<F.y||y>F.y+F.h)return;
  $('pt').value=((box[1]+box[3])/2-(y-F.y-F.h/2)*s).toFixed(5)+', '+((box[0]+box[2])/2+(x-F.x-F.w/2)*s/k).toFixed(5);draw(...last);say('Site placé. Touchez ailleurs pour le déplacer.')};
-$('pt').onchange=$('ptn').onchange=()=>{if(last)draw(...last)};
+$('mine').onchange=$('pt').onchange=$('ptn').onchange=()=>{if(last)draw(...last)};
+$('csv').onclick=()=>{const[,,,themes,els]=last,q=v=>'"'+String(v??'').replace(/^[=+@-](?!\d)/,"'$&").replace(/"/g,'""')+'"';
+ const L=[['theme','nom','type','latitude','longitude'].join(';')];
+ for(const t of themes)for(const e of els){if(!match(t[1],e))continue;const o=e.bounds,g=o?{lat:(o.minlat+o.maxlat)/2,lon:(o.minlon+o.maxlon)/2}:e,k=e.tags;
+  L.push([t[0],k.name,k.place||k.amenity||k.highway||k.leisure||k.landuse||'',g.lat,g.lon].map(q).join(';'))}
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+L.join('\n')],{type:'text/csv'}));a.download='donnees-carte.csv';a.click()};
 $('png').onclick=()=>$('c').toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='carte-kn-geosolutions.png';a.click()});
 </script></body></html>
