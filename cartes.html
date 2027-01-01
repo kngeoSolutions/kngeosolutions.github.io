@@ -23,6 +23,7 @@ button:disabled{opacity:.5}#msg{font-size:14px;min-height:20px}canvas{width:100%
 <button id="go" disabled>Créer la carte</button> 
 <section id="pay" hidden style="background:#fff;border:2px solid #D4AF37;border-radius:10px;padding:12px;margin-top:10px">
 <b>Commande <span id="ref"></span> : 2 300 FCFA</b>
+<p style="background:#fdf3d0;padding:10px;border-radius:8px">La mention « <b>APERÇU · KN GeoSolutions</b> » qui traverse la carte <b>disparaît après le paiement</b> : dès validation, vous téléchargez votre carte nette, sans cette mention, en PNG ou PDF.</p>
 <p>1. Payez exactement 2 300 FCFA.<br><a href="https://pay.wave.com/m/M_sn_-gUMFLkb1Mwu/c/sn/" target="_blank" rel="noopener"><button type="button">Payer avec Wave</button></a></p>
 <h3 style="margin:16px 0 4px;color:#e06500">ou Payer avec Orange Money</h3><p>Scannez ce code avec l’application Orange Money et saisissez 2 300 FCFA. Sur un seul téléphone, affichez cette page sur un autre écran.</p><img src="qr-orange-money.png" alt="QR code marchand Orange Money KN GeoSolutions" style="display:block;max-width:240px;width:100%">
 <p>2. Envoyez la preuve de paiement. Vous recevrez votre code après vérification.<br><a id="wa" target="_blank" rel="noopener"><button type="button">Envoyer sur WhatsApp</button></a> <a id="sms"><button type="button">Envoyer par SMS</button></a> <a href="tel:+221770470331"><button type="button">Appeler pour accélérer</button></a><br><small>Au téléphone, dites que vous avez payé, puis envoyez la référence par message : le code vous est envoyé par écrit.</small></p>
@@ -222,6 +223,19 @@ async function verifier(){const r=ref(),c=lire(r);paid=!!c&&await valide(c,r);
  $('sms').href='sms:+221770470331?&body='+encodeURIComponent('Bonjour, j’ai payé 2 300 FCFA. Commande '+r+'\nCréer le code : https://kngeosolutions.github.io/codes.html#'+r);
  $('pay').hidden=paid;$('png').disabled=$('pdf').disabled=!paid;draw(...last);return paid}
 $('ok').onclick=async()=>{const r=ref();if(await valide($('code').value,r)){ecrire(r,$('code').value);await verifier();say('Paiement validé : téléchargez votre carte.')}else say('Code incorrect pour cette commande. Vérifiez que vous l’avez copié en entier.')};
+// champs conservés sur l'appareil, puis ouverture directe par le lien reçu
+const CH=['titre','aut','mine','pt','ptn'];
+$('go').addEventListener('click',()=>ecrire('kn-champs',JSON.stringify(CH.map(i=>$(i).value))));
+async function ouvrir(){const m=location.hash.match(/^#(KN-([NWR])(\d+)-([\d.]+)-([A-Z0-9]+)):([\w-]+)$/);if(!m)return;const[,r,type,id,th,app,code]=m;
+ if(!await valide(code,r))return say('Lien incorrect. Demandez-le à nouveau.');
+ ecrire(r,code);appareil=app;say('Ouverture de votre carte…');
+ try{const x=await fetch(`https://nominatim.openstreetmap.org/lookup?format=jsonv2&polygon_geojson=1&polygon_threshold=0.0003&accept-language=fr&osm_ids=${type}${id}`);
+  found=await x.json();if(!found.length)throw 0;
+  $('res').replaceChildren(new Option(actuel(found[0].display_name),0));$('res').hidden=false;
+  const v=th.split('.');document.querySelectorAll('#th input[type=checkbox]').forEach(i=>i.checked=v.includes(i.value));
+  try{JSON.parse(lire('kn-champs')||'[]').forEach((t,i)=>$(CH[i]).value=t)}catch(e){}
+  $('go').disabled=false;$('go').click()}catch(e){say('Carte non rechargée. Vérifiez la connexion puis rouvrez le lien.')}}
+onhashchange=ouvrir;ouvrir();
 const image=f=>{sel=null;draw(...last);f()};
 $('png').onclick=()=>paid&&image(()=>$('c').toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='carte-kn-geosolutions.png';a.click()}));
 $('pdf').onclick=()=>{if(!paid)return;if(!window.jspdf)return say('Module PDF non chargé. Vérifiez la connexion.');image(()=>{const d=new jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4'});d.addImage($('c').toDataURL('image/jpeg',.95),'JPEG',8.5,0,280,210);d.save('carte-kn-geosolutions.pdf')})};
