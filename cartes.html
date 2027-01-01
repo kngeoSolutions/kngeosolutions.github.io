@@ -9,34 +9,36 @@ input,select{width:100%;padding:11px;font-size:16px;border:1px solid #bbc4be;bor
 .g{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
 .g label{background:#fff;border:1px solid #d5dcd7;border-radius:8px;padding:10px;font-size:14px}.g input{width:auto;margin-right:6px}
 button{padding:12px 16px;font-size:16px;font-weight:700;border-radius:8px;border:2px solid #0B3D2E;background:#0B3D2E;color:#fff;margin-top:8px}
-button:disabled{opacity:.5}#msg{font-size:14px;min-height:20px}canvas{width:100%;height:auto;background:#fff;border:1px solid #ccd3ce}
+button:disabled{opacity:.5}#msg{font-size:14px;min-height:20px}summary{background:#fdf3d0;border:2px solid #D4AF37;border-radius:8px;padding:12px;font-weight:700;cursor:pointer;margin-top:12px}.aide{font-size:14px;margin:6px 0}
+canvas{width:100%;height:auto;background:#fff;border:1px solid #ccd3ce}
 </style></head><body>
 <header><a href="index.html">← KN GeoSolutions</a><h1>Créer votre carte</h1></header>
 <main>
 <p>Composez votre carte gratuitement en aperçu. La carte finale coûte <b>2 300 FCFA</b>.</p>
-<h2>1. Lieu</h2>
+<h2>1. Cherchez votre lieu : la carte se crée toute seule</h2>
 <input id="q" placeholder="Région, département, commune, village, quartier…">
 <button id="find">Rechercher</button>
 <select id="res" hidden></select>
-<h2>2. Type de carte</h2>
+<h2>2. Choisissez le type de carte (facultatif)</h2>
 <select id="type"><option value="0,1">Localisation</option><option value="0,1,2,3,6">Routière et transport</option><option value="0,4">Santé</option><option value="0,5">Éducation</option><option value="0,2,7">Eau</option><option value="0,1,4,5,6,7,8,9,12">Infrastructures (toutes)</option><option value="0,1,12">Villages et quartiers</option><option value="0,1,9">Commerces et banques</option><option value="0,1,8">Administration et sécurité</option><option value="0,1,10,17">Lieux de culte et cimetières</option><option value="0,1,11,13">Tourisme, sports et loisirs</option><option value="0,2,18,20">Agriculture et environnement</option><option value="0,14,15">Énergie et télécommunications</option><option value="0,1,2,16">Assainissement</option><option value="0,3,19">Industries, carrières et rail</option></select>
-<button id="go" disabled>Créer la carte</button> 
+<button id="go" disabled>Actualiser la carte</button>
 <section id="pay" hidden style="background:#fff;border:2px solid #D4AF37;border-radius:10px;padding:12px;margin-top:10px">
-<b>Commande <span id="ref"></span> : 2 300 FCFA</b>
+<h2 style="margin-top:0">3. Payez et téléchargez</h2><b>Commande <span id="ref"></span> : 2 300 FCFA</b>
 <p style="background:#fdf3d0;padding:10px;border-radius:8px">La mention « <b>APERÇU · KN GeoSolutions</b> » qui traverse la carte <b>disparaît après le paiement</b> : dès validation, vous téléchargez votre carte nette, sans cette mention, en PNG ou PDF.</p>
-<p>1. Payez exactement 2 300 FCFA.<br><a href="https://pay.wave.com/m/M_sn_-gUMFLkb1Mwu/c/sn/" target="_blank" rel="noopener"><button type="button">Payer avec Wave</button></a></p>
+<p><b>a)</b> Payez exactement 2 300 FCFA.<br><a href="https://pay.wave.com/m/M_sn_-gUMFLkb1Mwu/c/sn/" target="_blank" rel="noopener"><button type="button">Payer avec Wave</button></a></p>
 <h3 style="margin:16px 0 4px;color:#e06500">ou Payer avec Orange Money</h3><p>Scannez ce code avec l’application Orange Money et saisissez 2 300 FCFA. Sur un seul téléphone, affichez cette page sur un autre écran.</p><img src="qr-orange-money.png" alt="QR code marchand Orange Money KN GeoSolutions" style="display:block;max-width:240px;width:100%">
-<p>2. Envoyez la preuve de paiement. Vous recevrez votre code après vérification.<br><a id="wa" target="_blank" rel="noopener"><button type="button">Envoyer sur WhatsApp</button></a> <a id="sms"><button type="button">Envoyer par SMS</button></a> <a href="tel:+221770470331"><button type="button">Appeler pour accélérer</button></a><br><small>Au téléphone, dites que vous avez payé, puis envoyez la référence par message : le code vous est envoyé par écrit.</small></p>
-<p>3. Collez le code reçu :</p><input id="code" autocomplete="off"><button type="button" id="ok">Débloquer</button>
+<p><b>b)</b> Envoyez la preuve de paiement. Après vérification, vous recevez un lien : touchez-le et téléchargez.<br><a id="wa" target="_blank" rel="noopener"><button type="button">Envoyer sur WhatsApp</button></a> <a id="sms"><button type="button">Envoyer par SMS</button></a> <a href="tel:+221770470331"><button type="button">Appeler pour accélérer</button></a><br><small>Au téléphone, dites que vous avez payé, puis envoyez la référence par message : le code vous est envoyé par écrit.</small></p>
+<details><summary>J’ai reçu un code au lieu d’un lien</summary><input id="code" autocomplete="off" placeholder="Collez le code"><button type="button" id="ok">Débloquer</button></details>
 </section>
 <button id="png" disabled>Télécharger PNG</button> <button id="pdf" disabled>Télécharger PDF</button>
-<p><small>Recherchez d’abord un lieu pour activer « Créer la carte ». Après création, touchez la carte pour placer votre site. Pour déplacer un nom, touchez-le puis touchez sa nouvelle place.</small></p>
-<details><summary style="padding:12px 0;font-weight:700">Options : thèmes, couleurs, titre, relevés</summary><div class="g" id="th"></div>
+<p><small>Après création, touchez la carte pour placer votre site. Pour déplacer un nom, touchez-le puis touchez sa nouvelle place.</small></p>
+<p class="aide">👇 <b>Touchez « Options »</b> pour choisir les éléments à afficher, changer les couleurs, ajouter un titre, votre nom, votre site ou vos relevés.</p>
+<details><summary>⚙️ Options (touchez pour ouvrir)</summary><div class="g" id="th"></div>
 <p><label><input type="checkbox" id="noms" checked style="width:auto"> Afficher les noms sur la carte</label></p>
 <p>Limites : <label><input type="checkbox" class="lim" value="8" checked style="width:auto">communes</label> <label><input type="checkbox" class="lim" value="6" checked style="width:auto">départements</label> <label><input type="checkbox" class="lim" value="4" checked style="width:auto">régions</label></p>
 <p><label><input type="checkbox" id="add" style="width:auto"> Toucher la carte ajoute un quartier ou village (au lieu du site)</label></p>
 <p>Couleurs : <label>zone <input type="color" class="col" id="cz" value="#f5edc9"></label> <label>communes <input type="color" class="col" id="c8" value="#00796b"></label> <label>départements <input type="color" class="col" id="c6" value="#d35400"></label> <label>régions <input type="color" class="col" id="c4" value="#7b1fa2"></label></p>
-<h2>3. Habillage</h2>
+<h2>Titre, auteur et site</h2>
 <div class="g">
 <input id="titre" placeholder="Titre (vide = sans titre)">
 <input id="aut" placeholder="Auteur">
@@ -87,7 +89,8 @@ $('find').onclick=async()=>{const q=$('q').value.trim();if(!q)return;say('Recher
  try{found=await nom('limit=10&polygon_threshold=0.0003&q='+encodeURIComponent(q));
  $('res').replaceChildren(...found.map((f,i)=>new Option(actuel(f.display_name)+' — '+(f.addresstype||f.type),i)));
  $('res').hidden=!found.length;$('go').disabled=!found.length;
- say(found.length?'Choisissez le bon résultat dans la liste.':'Lieu introuvable au Sénégal. Essayez une autre orthographe.')}catch(e){say(e.message+'. Vérifiez la connexion.')}};
+ if(found.length){say('Création de la carte… Si ce n’est pas le bon lieu, choisissez-en un autre dans la liste.');$('go').click()}else say('Lieu introuvable au Sénégal. Essayez une autre orthographe.')}catch(e){say(e.message+'. Vérifiez la connexion.')}};
+$('res').onchange=()=>{if(!$('go').disabled)$('go').click()};
 $('q').onkeydown=e=>{if(e.key==='Enter')$('find').click()};
 const rings=g=>!g?[]:g.type==='Polygon'?g.coordinates:g.type==='MultiPolygon'?g.coordinates.flat():[];
 async function overpass(q){for(const u of ['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter']){
@@ -128,31 +131,38 @@ function draw(p,R,box,themes,els){
  const name=actuel(p.name||p.display_name.split(',')[0]);
  text($('titre').value,800,80,44,{a:'center',b:1,c:'#0B3D2E'});
  c.save();c.beginPath();c.rect(F.x,F.y,F.w,F.h);c.clip();
+ if(R.length){c.fillStyle='#eceeeb';c.fillRect(F.x,F.y,F.w,F.h)}
+ // places réservées : flèche nord, échelle, symboles, site et relevés
+ const used=[[1075,140,1145,250],[55,1048,450,1115]],res=(x,y,r=9)=>used.push([x-r,y-r,x+r,y+r]),heurte=(a,b,d,e)=>used.some(u=>a<u[2]&&d>u[0]&&b<u[3]&&e>u[1]);
+ const fixe=(la,lo,n,z)=>{const x=X(lo),y=Y(la);res(x,y,14);c.font=`bold ${z}px Arial`;used.push([x+10,y-z,x+18+c.measureText(n).width,y+12])};
+ const ms=$('pt').value.match(/-?\d+(\.\d+)?/g);if(ms&&ms.length===2)fixe(+ms[0],+ms[1],$('ptn').value||'Site étudié',24);
+ for(const l of $('mine').value.split('\n')){const o=l.match(/^\s*(-?\d+(?:\.\d+)?)\s*[,; ]\s*(-?\d+(?:\.\d+)?)[,; ]*(.*)$/);if(o)fixe(+o[1],+o[2],o[3]||'Point',18)}
  if(R.length){path(R,X,Y,true);c.fillStyle=$('cz').value;c.fill('evenodd');c.save();c.clip('evenodd')}else c.save();
  const count=themes.map(()=>0),labels=[];
  themes=[...themes].sort((a,b)=>(b[3]==='a')-(a[3]==='a'));
  themes.forEach((t,i)=>{for(const e of els){if(!match(t[1],e))continue;
   if(t[3]==='a'){if(!e.geometry)continue;count[i]++;path([e.geometry.map(g=>[g.lon,g.lat])],X,Y,true);c.fillStyle=t[2];c.fill()}
-  else if(t[3]==='l'){if(!e.geometry)continue;count[i]++;path([e.geometry.map(g=>[g.lon,g.lat])],X,Y);c.strokeStyle=t[2];c.lineWidth=t[0]==='Rues'?1:t[0]==='Routes'?3:2;c.stroke()}
-  else{const o=e.bounds,g=o?{lat:(o.minlat+o.maxlat)/2,lon:(o.minlon+o.maxlon)/2}:e;if(g.lat===undefined)continue;count[i]++;dot(X(g.lon),Y(g.lat),t[2]);
+  else if(t[3]==='l'){if(!e.geometry)continue;count[i]++;path([e.geometry.map(g=>[g.lon,g.lat])],X,Y);const g=e.geometry,a=g[0],z=g[g.length-1];if(e.tags?.natural==='water'&&a.lat===z.lat&&a.lon===z.lon){c.fillStyle='#b9dcf2';c.fill()}
+   c.lineJoin=c.lineCap='round';if(t[0]==='Routes'){c.strokeStyle='#fff';c.lineWidth=7;c.stroke()}c.strokeStyle=t[2];c.lineWidth=t[0]==='Rues'?1.6:t[0]==='Routes'?3.5:2;c.stroke()}
+  else{const o=e.bounds,g=o?{lat:(o.minlat+o.maxlat)/2,lon:(o.minlon+o.maxlon)/2}:e;if(g.lat===undefined)continue;count[i]++;dot(X(g.lon),Y(g.lat),t[2]);res(X(g.lon),Y(g.lat),8);
    const FR={pharmacy:'Pharmacie',hospital:'Hôpital',clinic:'Poste ou clinique',doctors:'Cabinet médical',school:'École',college:'Collège',university:'Université',kindergarten:'Préscolaire'},nm=e.tags.name||FR[e.tags.amenity];if(nm)labels.push([nm,X(g.lon),Y(g.lat),t[0]==='Localités',t[0]==='Santé'||t[0]==='Éducation'])}}});
- if($('noms').checked){const used=[];for(const[n,x,y,big] of labels.sort((a,b)=>(b[3]-a[3])||(b[4]-a[4]))){const z=big?18:14;c.font=`${big?'bold ':''}${z}px Arial`;const w=c.measureText(n).width;
-  const libres=[[x+9,y+5],[x-w-9,y+5],[x-w/2,y-10],[x-w/2,y+z+8]].filter(([a,b])=>a>F.x&&a+w<F.x+F.w&&!used.some(u=>a<u[2]&&a+w>u[0]&&b-z<u[3]&&b>u[1]));
-  const q=libres.find(([a,b])=>R.length&&dedans(a,b-z/2)&&dedans(a+w,b-z/2))||libres[0];
-  if(!q)continue;used.push([q[0],q[1]-z,q[0]+w,q[1]]);lab(n+Math.round(x)+','+Math.round(y),n,...q,z,{b:big})}}
  c.restore();
  const LIM={4:[$('c4').value,4,[18,6],'Limite de région'],6:[$('c6').value,2.5,[10,5],'Limite de département'],8:[$('c8').value,1.5,[4,4],'Limite de commune']},seen=new Set(),admin=[];
  for(const lv of ['8','6','4'])for(const e of els){if(e.type!=='relation'||e.tags?.boundary!=='administrative'||e.tags.admin_level!==lv)continue;const[col,w,dash]=LIM[lv];seen.add(lv);
   c.setLineDash(dash);c.strokeStyle=col;c.lineWidth=w;for(const m of e.members)if(m.type==='way'&&m.geometry){path([m.geometry.map(g=>[g.lon,g.lat])],X,Y);c.stroke()}
   c.setLineDash([]);if(e.tags.name)admin.push([lv,actuel(e.tags.name),e.members.filter(m=>m.type==='way'&&m.geometry&&m.role!=='subarea').flatMap(m=>m.geometry.slice(1).map((g,i)=>[X(m.geometry[i].lon),Y(m.geometry[i].lat),X(g.lon),Y(g.lat)]))])}
  // nom placé à l’intérieur de la partie visible de chaque territoire
- const pris=[];for(const[lv,n,seg] of admin){const z={4:28,6:23,8:19}[lv],pts=[];
+ for(const[lv,n,seg] of admin){const z={4:28,6:23,8:19}[lv],pts=[];
   for(let i=1;i<30;i++)for(let j=1;j<30;j++){const x=F.x+F.w*i/30,y=F.y+F.h*j/30;let t=false;for(const[a,b,d,e]of seg)if((b>y)!==(e>y)&&x<(d-a)*(y-b)/(e-b)+a)t=!t;if(t)pts.push([x,y])}
   if(!pts.length)continue;const mx=pts.reduce((v,p)=>v+p[0],0)/pts.length,my=pts.reduce((v,p)=>v+p[1],0)/pts.length;
   const label=(lv==='4'&&!/région/i.test(n)?'Région de ':lv==='6'&&!/département/i.test(n)?'Département de ':'')+n;c.font=`bold ${z}px Arial`;const w=c.measureText(label).width;
-  const q=pts.sort((a,b)=>Math.hypot(a[0]-mx,a[1]-my)-Math.hypot(b[0]-mx,b[1]-my)).find(([x,y])=>x-w/2>F.x&&x+w/2<F.x+F.w&&!pris.some(u=>x-w/2<u[2]&&x+w/2>u[0]&&y-z<u[3]&&y>u[1]));
-  if(!q)continue;pris.push([q[0]-w/2,q[1]-z,q[0]+w/2,q[1]+4]);lab(lv+label,label,q[0]-w/2,q[1],z,{b:1,c:LIM[lv][0]})}
- if(R.length){path(R,X,Y,true);c.strokeStyle='#111';c.lineWidth=2.5;c.stroke()}
+  const q=pts.sort((a,b)=>Math.hypot(a[0]-mx,a[1]-my)-Math.hypot(b[0]-mx,b[1]-my)).find(([x,y])=>x-w/2>F.x&&x+w/2<F.x+F.w&&y-z>F.y&&y<F.y+F.h&&!heurte(x-w/2-4,y-z,x+w/2+4,y+6));
+  if(!q)continue;used.push([q[0]-w/2,q[1]-z,q[0]+w/2,q[1]+4]);lab(lv+label,label,q[0]-w/2,q[1],z,{b:1,c:LIM[lv][0]})}
+ if(R.length){c.save();c.beginPath();c.rect(F.x,F.y,F.w,F.h);c.clip();path(R,X,Y,true);c.lineJoin='round';c.strokeStyle='#fff';c.lineWidth=10;c.stroke();c.strokeStyle='#0B3D2E';c.lineWidth=5;c.stroke();c.restore()}
+ if($('noms').checked)for(const[n,x,y,big] of labels.sort((a,b)=>(b[3]-a[3])||(b[4]-a[4]))){const z=big?19:15;c.font=`${big?'bold ':''}${z}px Arial`;const w=c.measureText(n).width;
+  const libres=[[x+11,y+5],[x-w-11,y+5],[x-w/2,y-12],[x-w/2,y+z+10],[x+11,y-12],[x+11,y+z+8],[x-w-11,y-12],[x-w-11,y+z+8]].filter(([a,b])=>a>F.x+4&&a+w<F.x+F.w-4&&b-z>F.y&&b<F.y+F.h&&!heurte(a-3,b-z,a+w+3,b+4));
+  const q=libres.find(([a,b])=>R.length&&dedans(a,b-z/2)&&dedans(a+w,b-z/2))||libres[0];
+  if(!q)continue;used.push([q[0],q[1]-z,q[0]+w,q[1]+4]);lab(n+Math.round(x)+','+Math.round(y),n,...q,z,{b:big})}
  const m=$('pt').value.match(/-?\d+(\.\d+)?/g);
  if(m&&m.length===2){const x=X(+m[1]),y=Y(+m[0]);dot(x,y,'#d00',12);lab('site',$('ptn').value||'Site étudié',x+16,y+7,24,{b:1})}
  const own=$('mine').value.split('\n').map(l=>l.match(/^\s*(-?\d+(?:\.\d+)?)\s*[,; ]\s*(-?\d+(?:\.\d+)?)[,; ]*(.*)$/)).filter(Boolean);
@@ -170,10 +180,11 @@ function draw(p,R,box,themes,els){
   tick(F.x-8,y,F.x+10,y);tick(F.x+F.w-10,y,F.x+F.w+8,y);
   for(const x of [F.x-14,F.x+F.w+24]){c.save();c.translate(x,y);c.rotate(-Math.PI/2);text(dm(v,v<0?'S':'N'),0,0,17,{a:'center'});c.restore()}}
  // nord
+ c.fillStyle='rgba(255,255,255,.9)';c.fillRect(1078,144,64,104);
  c.fillStyle='#111';c.beginPath();c.moveTo(1110,150);c.lineTo(1132,210);c.lineTo(1110,196);c.lineTo(1088,210);c.fill();text('N',1110,240,28,{a:'center',b:1});
  // échelle
  const kmpx=s*111.2,n=10**Math.floor(Math.log10(kmpx*250)),L=[5,2,1].map(v=>v*n).find(v=>v<=kmpx*250);
- c.fillRect(70,1090,L/kmpx,8);text('0',70,1080,20);text(L>=1?L+' km':L*1000+' m',70+L/kmpx,1080,20,{a:'center'});
+ c.fillStyle='rgba(255,255,255,.92)';c.fillRect(55,1052,L/kmpx+60,60);c.fillStyle='#111';c.fillRect(70,1090,L/kmpx,8);text('0',70,1080,20);text(L>=1?L+' km':L*1000+' m',70+L/kmpx,1080,20,{a:'center'});
  // deux cartes de situation : pays puis région
  const G=rings(RG&&RG.geojson),gn=RG&&RG.name||'Région';
  const inset=(title,top,h,base,hi,col)=>{text(title,1390,top+22,20,{a:'center',b:1,m:370});c.strokeStyle='#555';c.lineWidth=1;c.strokeRect(1200,top,380,h);
