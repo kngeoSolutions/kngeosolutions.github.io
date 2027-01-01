@@ -21,6 +21,7 @@ button:disabled{opacity:.5}#msg{font-size:14px;min-height:20px}canvas{width:100%
 <p><label><input type="checkbox" id="noms" checked style="width:auto"> Afficher les noms sur la carte</label></p>
 <p>Limites : <label><input type="checkbox" class="lim" value="8" checked style="width:auto">communes</label> <label><input type="checkbox" class="lim" value="6" checked style="width:auto">départements</label> <label><input type="checkbox" class="lim" value="4" checked style="width:auto">régions</label></p>
 <p><label><input type="checkbox" id="add" style="width:auto"> Toucher la carte ajoute un quartier ou village (au lieu du site)</label></p>
+<p>Couleurs : <label>zone <input type="color" class="col" id="cz" value="#f5edc9"></label> <label>communes <input type="color" class="col" id="c8" value="#00796b"></label> <label>départements <input type="color" class="col" id="c6" value="#d35400"></label> <label>régions <input type="color" class="col" id="c4" value="#7b1fa2"></label></p>
 <h2>3. Habillage</h2>
 <div class="g">
 <input id="titre" placeholder="Titre (vide = sans titre)">
@@ -62,13 +63,14 @@ const TH=[
 ['Zones industrielles et carrières',['way[landuse~"^(industrial|quarry)$"]'],'#c9b6d6','a'],
 ['Forêts et zones humides',['way[landuse=forest]','way[natural~"^(wood|wetland)$"]'],'#81c784','a'],
 ['Bâtiments (petite zone)',['way[building]'],'#a1887f','a']];
-$('th').innerHTML=TH.map((t,i)=>`<label><input type="checkbox" value="${i}" ${i==0?'checked':''}>${t[0]}</label>`).join('');
+$('th').innerHTML=TH.map((t,i)=>`<label><input type="checkbox" value="${i}" ${i==0?'checked':''}>${t[0]} <input type="color" class="th" data-i="${i}" value="${t[2]}" aria-label="Couleur ${t[0]}" style="width:36px;height:26px;padding:0;float:right"></label>`).join('');
 let found=[],RG=null,SN=null,last=null,geo=null;
+const actuel=n=>String(n).replace(/Communauté rurale/gi,'Commune');
 const say=m=>$('msg').textContent=m;
 const nom=async p=>{const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&polygon_geojson=1&accept-language=fr&countrycodes=sn&'+p);if(!r.ok)throw Error('Recherche indisponible');return r.json()};
 $('find').onclick=async()=>{const q=$('q').value.trim();if(!q)return;say('Recherche…');
  try{found=await nom('limit=10&polygon_threshold=0.0003&q='+encodeURIComponent(q));
- $('res').replaceChildren(...found.map((f,i)=>new Option(f.display_name+' — '+(f.addresstype||f.type),i)));
+ $('res').replaceChildren(...found.map((f,i)=>new Option(actuel(f.display_name)+' — '+(f.addresstype||f.type),i)));
  $('res').hidden=!found.length;$('go').disabled=!found.length;
  say(found.length?'Choisissez le bon résultat dans la liste.':'Lieu introuvable au Sénégal. Essayez une autre orthographe.')}catch(e){say(e.message+'. Vérifiez la connexion.')}};
 $('q').onkeydown=e=>{if(e.key==='Enter')$('find').click()};
@@ -103,10 +105,10 @@ function draw(p,R,box,themes,els){
  const text=(t,x,y,z=24,o={})=>{c.font=`${o.b?'bold ':''}${z}px Arial`;c.textAlign=o.a||'left';c.fillStyle=o.c||'#111';c.fillText(t,x,y,o.m||1500)};
  const dot=(x,y,col,r=7)=>{c.beginPath();c.arc(x,y,r,0,7);c.fillStyle=col;c.fill();c.strokeStyle='#fff';c.lineWidth=2;c.stroke()};
  c.fillStyle='#fff';c.fillRect(0,0,1600,1200);
- const name=p.name||p.display_name.split(',')[0];
+ const name=actuel(p.name||p.display_name.split(',')[0]);
  text($('titre').value,800,80,44,{a:'center',b:1,c:'#0B3D2E'});
  c.save();c.beginPath();c.rect(F.x,F.y,F.w,F.h);c.clip();
- if(R.length){path(R,X,Y,true);c.fillStyle='#f5edc9';c.fill('evenodd');c.save();c.clip('evenodd')}else c.save();
+ if(R.length){path(R,X,Y,true);c.fillStyle=$('cz').value;c.fill('evenodd');c.save();c.clip('evenodd')}else c.save();
  const count=themes.map(()=>0),labels=[];
  themes=[...themes].sort((a,b)=>(b[3]==='a')-(a[3]==='a'));
  themes.forEach((t,i)=>{for(const e of els){if(!match(t[1],e))continue;
@@ -118,10 +120,10 @@ function draw(p,R,box,themes,els){
   const q=[[x+9,y+5],[x-w-9,y+5],[x-w/2,y-10],[x-w/2,y+z+8]].find(([a,b])=>a>F.x&&a+w<F.x+F.w&&!used.some(u=>a<u[2]&&a+w>u[0]&&b-z<u[3]&&b>u[1]));
   if(!q)continue;used.push([q[0],q[1]-z,q[0]+w,q[1]]);c.textAlign='left';c.strokeStyle='#fff';c.lineWidth=3;c.strokeText(n,...q);text(n,...q,z,{b:big})}}
  c.restore();
- const LIM={4:['#000',4,[18,6],'Limite de région'],6:['#444',2.5,[10,5],'Limite de département'],8:['#777',1.5,[4,4],'Limite de commune']},seen=new Set(),admin=[];
+ const LIM={4:[$('c4').value,4,[18,6],'Limite de région'],6:[$('c6').value,2.5,[10,5],'Limite de département'],8:[$('c8').value,1.5,[4,4],'Limite de commune']},seen=new Set(),admin=[];
  for(const lv of ['8','6','4'])for(const e of els){if(e.type!=='relation'||e.tags?.boundary!=='administrative'||e.tags.admin_level!==lv)continue;const[col,w,dash]=LIM[lv];seen.add(lv);
   c.setLineDash(dash);c.strokeStyle=col;c.lineWidth=w;for(const m of e.members)if(m.type==='way'&&m.geometry){path([m.geometry.map(g=>[g.lon,g.lat])],X,Y);c.stroke()}
-  c.setLineDash([]);if(e.tags.name)admin.push([lv,e.tags.name,e.members.filter(m=>m.type==='way'&&m.geometry&&m.role!=='subarea').flatMap(m=>m.geometry.slice(1).map((g,i)=>[X(m.geometry[i].lon),Y(m.geometry[i].lat),X(g.lon),Y(g.lat)]))])}
+  c.setLineDash([]);if(e.tags.name)admin.push([lv,actuel(e.tags.name),e.members.filter(m=>m.type==='way'&&m.geometry&&m.role!=='subarea').flatMap(m=>m.geometry.slice(1).map((g,i)=>[X(m.geometry[i].lon),Y(m.geometry[i].lat),X(g.lon),Y(g.lat)]))])}
  // nom placé à l’intérieur de la partie visible de chaque territoire
  const pris=[];for(const[lv,n,seg] of admin){const z={4:28,6:23,8:19}[lv],pts=[];
   for(let i=1;i<30;i++)for(let j=1;j<30;j++){const x=F.x+F.w*i/30,y=F.y+F.h*j/30;let t=false;for(const[a,b,d,e]of seg)if((b>y)!==(e>y)&&x<(d-a)*(y-b)/(e-b)+a)t=!t;if(t)pts.push([x,y])}
@@ -164,7 +166,7 @@ function draw(p,R,box,themes,els){
  // légende
  const nr=count.filter(n=>n).length+6,step2=Math.min(25,400/nr);let y=662;text('Légende',1200,y,24,{b:1});
  const row=(col,label,line)=>{y+=step2;if(line){c.fillStyle=col;c.fillRect(1200,y-9,30,5)}else dot(1215,y-7,col);text(label,1245,y,18,{m:330})};
- if(R.length){y+=27;c.fillStyle='#f5edc9';c.fillRect(1200,y-15,30,16);c.strokeStyle='#111';c.strokeRect(1200,y-15,30,16);text(name,1245,y,18,{m:330})}
+ if(R.length){y+=27;c.fillStyle=$('cz').value;c.fillRect(1200,y-15,30,16);c.strokeStyle='#111';c.strokeRect(1200,y-15,30,16);text(name,1245,y,18,{m:330})}
  themes.forEach((t,i)=>{if(count[i])row(t[2],t[0],t[3]!=='p')});
  for(const lv of seen){y+=step2;c.setLineDash(LIM[lv][2]);c.strokeStyle=LIM[lv][0];c.lineWidth=LIM[lv][1];c.beginPath();c.moveTo(1200,y-6);c.lineTo(1230,y-6);c.stroke();c.setLineDash([]);text(LIM[lv][3],1245,y,18)}
  if(own.length)row('#ff1493','Relevés ajoutés');
@@ -182,5 +184,6 @@ $('csv').onclick=()=>{const[,,,themes,els]=last,q=v=>'"'+String(v??'').replace(/
  for(const t of themes)for(const e of els){if(!match(t[1],e))continue;const o=e.bounds,g=o?{lat:(o.minlat+o.maxlat)/2,lon:(o.minlon+o.maxlon)/2}:e,k=e.tags;
   L.push([t[0],k.name,k.place||k.amenity||k.highway||k.leisure||k.landuse||'',g.lat,g.lon].map(q).join(';'))}
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+L.join('\n')],{type:'text/csv'}));a.download='donnees-carte.csv';a.click()};
+document.querySelectorAll('.th,.col').forEach(i=>i.oninput=()=>{if(i.dataset.i)TH[i.dataset.i][2]=i.value;if(last)draw(...last)});
 $('png').onclick=()=>$('c').toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='carte-kn-geosolutions.png';a.click()});
 </script></body></html>
