@@ -25,7 +25,7 @@ button:disabled{opacity:.5}#msg{font-size:14px;min-height:20px}canvas{width:100%
 <b>Commande <span id="ref"></span> : 2 300 FCFA</b>
 <p>1. Payez exactement 2 300 FCFA.<br><a href="https://pay.wave.com/m/M_sn_-gUMFLkb1Mwu/c/sn/" target="_blank" rel="noopener"><button type="button">Payer avec Wave</button></a></p>
 <h3 style="margin:16px 0 4px;color:#e06500">ou Payer avec Orange Money</h3><p>Scannez ce code avec l’application Orange Money et saisissez 2 300 FCFA. Sur un seul téléphone, affichez cette page sur un autre écran.</p><img src="qr-orange-money.png" alt="QR code marchand Orange Money KN GeoSolutions" style="display:block;max-width:240px;width:100%">
-<p>2. Envoyez la preuve de paiement. Vous recevrez votre code après vérification.<br><a id="wa" target="_blank" rel="noopener"><button type="button">Envoyer sur WhatsApp</button></a></p>
+<p>2. Envoyez la preuve de paiement. Vous recevrez votre code après vérification.<br><a id="wa" target="_blank" rel="noopener"><button type="button">Envoyer sur WhatsApp</button></a> <a id="sms"><button type="button">Envoyer par SMS</button></a> <a href="tel:+221770470331"><button type="button">Appeler pour accélérer</button></a><br><small>Au téléphone, dites que vous avez payé, puis envoyez la référence par message : le code vous est envoyé par écrit.</small></p>
 <p>3. Collez le code reçu :</p><input id="code" autocomplete="off"><button type="button" id="ok">Débloquer</button>
 </section>
 <button id="png" disabled>Télécharger PNG</button> <button id="pdf" disabled>Télécharger PDF</button>
@@ -219,6 +219,7 @@ async function valide(code,r){try{const b=Uint8Array.from(atob(code.replace(/\s/
  return await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},k,b,new TextEncoder().encode(r))}catch(e){return false}}
 async function verifier(){const r=ref(),c=lire(r);paid=!!c&&await valide(c,r);
  $('ref').textContent=r;$('wa').href='https://wa.me/221770470331?text='+encodeURIComponent('Bonjour, j’ai payé 2 300 FCFA pour la commande '+r+'. Voici ma preuve de paiement.\nCréer le code : https://kngeosolutions.github.io/codes.html#'+r);
+ $('sms').href='sms:+221770470331?&body='+encodeURIComponent('Bonjour, j’ai payé 2 300 FCFA. Commande '+r+'\nCréer le code : https://kngeosolutions.github.io/codes.html#'+r);
  $('pay').hidden=paid;$('png').disabled=$('pdf').disabled=!paid;draw(...last);return paid}
 $('ok').onclick=async()=>{const r=ref();if(await valide($('code').value,r)){ecrire(r,$('code').value);await verifier();say('Paiement validé : téléchargez votre carte.')}else say('Code incorrect pour cette commande. Vérifiez que vous l’avez copié en entier.')};
 const image=f=>{sel=null;draw(...last);f()};
