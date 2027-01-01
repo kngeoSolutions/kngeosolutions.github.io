@@ -22,14 +22,15 @@ button:disabled{opacity:.5}#msg{font-size:14px;min-height:20px}canvas{width:100%
 <div class="g">
 <input id="titre" placeholder="Titre (automatique)">
 <input id="aut" placeholder="Auteur">
-<input id="pt" placeholder="Site : latitude, longitude">
-<input id="ptn" placeholder="Nom du site">
+<input id="pt" placeholder="Site : touchez la carte (facultatif)" autocomplete="off">
+<input id="ptn" placeholder="Nom du site (facultatif)" autocomplete="off">
 <select id="ray"><option value="1">Lieu sans limite : rayon 1 km</option><option value="2">Rayon 2 km</option><option value="5">Rayon 5 km</option></select>
 </div>
 <button id="go" disabled>Créer la carte</button> <button id="png" disabled>Télécharger PNG</button>
+<p><small>Recherchez d’abord un lieu pour activer « Créer la carte ». Après création, touchez la carte pour placer votre site.</small></p>
 <p id="msg" role="status"></p>
 <canvas id="c" width="1600" height="1200"></canvas>
-<p><small>Données © contributeurs OpenStreetMap, parfois incomplètes : vérifiez la carte avant de la publier.</small></p>
+<p><small>Données © contributeurs OpenStreetMap, parfois incomplètes : vérifiez la carte avant de la publier. Carte incomplète ou erreur ? Écrivez à <a href="mailto:info@kngeosolutions.com?subject=Carte%20incomplète">info@kngeosolutions.com</a>.</small></p>
 </main>
 <script>
 const $=i=>document.getElementById(i);
@@ -49,7 +50,7 @@ const TH=[
 ['Tourisme',['nwr[tourism~"^(hotel|museum|attraction|guest_house)$"]'],'#8d5524','p'],
 ['Localités',['node[place~"^(city|town|village|suburb|neighbourhood|quarter)$"]'],'#000000','p']];
 $('th').innerHTML=TH.map((t,i)=>`<label><input type="checkbox" value="${i}" ${i==0?'checked':''}>${t[0]}</label>`).join('');
-let found=[],SN=null;
+let found=[],SN=null,last=null,geo=null;
 const say=m=>$('msg').textContent=m;
 const nom=async p=>{const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&polygon_geojson=1&accept-language=fr&countrycodes=sn&'+p);if(!r.ok)throw Error('Recherche indisponible');return r.json()};
 $('find').onclick=async()=>{const q=$('q').value.trim();if(!q)return;say('Recherche…');
@@ -72,7 +73,7 @@ $('go').onclick=async()=>{$('go').disabled=true;$('png').disabled=true;say('Char
  else{const km=+$('ray').value,la=+p.lat,lo=+p.lon,dy=km/111.2,dx=dy/Math.cos(la*Math.PI/180);box=[lo-dx,la-dy,lo+dx,la+dy];zone=`(around:${km*1000},${la},${lo})`}
  const els=themes.length?await overpass(`[out:json][timeout:90];${pre}(${themes.flatMap(t=>t[1]).map(s=>s+zone+';').join('')});out geom center;`):[];
  if(!SN)SN=rings((await nom('limit=1&polygon_threshold=0.01&country=Senegal'))[0].geojson);
- draw(p,R,box,themes,els);$('png').disabled=false;say('Carte prête.')}catch(e){say(e.message+'.')}
+ last=[p,R,box,themes,els];draw(...last);$('png').disabled=false;say('Carte prête.')}catch(e){say(e.message+'.')}
  $('go').disabled=false};
 function draw(p,R,box,themes,els){
  const c=$('c').getContext('2d'),F={x:40,y:130,w:1120,h:1000};
@@ -96,9 +97,17 @@ function draw(p,R,box,themes,els){
  const m=$('pt').value.match(/-?\d+(\.\d+)?/g);
  if(m&&m.length===2){const x=X(+m[1]),y=Y(+m[0]);dot(x,y,'#d00',12);text($('ptn').value||'Site étudié',x+16,y+7,24,{b:1})}
  c.restore();c.strokeStyle='#111';c.lineWidth=2;c.strokeRect(F.x,F.y,F.w,F.h);
+ geo={F,s,k,box};
  // coordonnées des angles
- const lon=x=>(box[0]+box[2])/2+(x-F.x-F.w/2)*s/k,lat=y=>(box[1]+box[3])/2-(y-F.y-F.h/2)*s,f=v=>v.toFixed(3)+'°';
- text(f(lon(F.x))+' / '+f(lat(F.y)),F.x,F.y-8,18);text(f(lon(F.x+F.w))+' / '+f(lat(F.y+F.h)),F.x+F.w,F.y+F.h+24,18,{a:'right'});
+ const lon=x=>(box[0]+box[2])/2+(x-F.x-F.w/2)*s/k,lat=y=>(box[1]+box[3])/2-(y-F.y-F.h/2)*s;
+ const span=F.w*s/k,step=[1,2,5,10,15,30,60,120].map(m=>m/60).find(d=>span/d<=5)||3;
+ const dm=(v,h)=>{const m=Math.round(Math.abs(v)*60);return Math.floor(m/60)+'°'+String(m%60).padStart(2,'0')+'′ '+h};
+ const tick=(x1,y1,x2,y2)=>{c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke()};
+ for(let i=Math.ceil(lon(F.x)/step);i*step<=lon(F.x+F.w);i++){const v=i*step,x=F.x+F.w/2+(v-(box[0]+box[2])/2)*k/s;
+  tick(x,F.y-8,x,F.y+10);tick(x,F.y+F.h-10,x,F.y+F.h+8);for(const y of [F.y-14,F.y+F.h+28])text(dm(v,v<0?'O':'E'),x,y,17,{a:'center'})}
+ for(let i=Math.ceil(lat(F.y+F.h)/step);i*step<=lat(F.y);i++){const v=i*step,y=F.y+F.h/2-(v-(box[1]+box[3])/2)/s;
+  tick(F.x-8,y,F.x+10,y);tick(F.x+F.w-10,y,F.x+F.w+8,y);
+  for(const x of [F.x-14,F.x+F.w+24]){c.save();c.translate(x,y);c.rotate(-Math.PI/2);text(dm(v,v<0?'S':'N'),0,0,17,{a:'center'});c.restore()}}
  // nord
  c.fillStyle='#111';c.beginPath();c.moveTo(1110,150);c.lineTo(1132,210);c.lineTo(1110,196);c.lineTo(1088,210);c.fill();text('N',1110,240,28,{a:'center',b:1});
  // échelle
@@ -115,5 +124,9 @@ function draw(p,R,box,themes,els){
  if(m&&m.length===2)row('#d00',$('ptn').value||'Site étudié');
  ['Source : © OpenStreetMap','Coordonnées : WGS 84',($('aut').value?'Réalisation : '+$('aut').value:'Réalisation : KN GeoSolutions'),new Date().toLocaleDateString('fr-FR',{month:'long',year:'numeric'})].forEach((t,i)=>text(t,1200,1030+i*30,20,{m:370}));
 }
+$('c').onclick=e=>{if(!last)return;const b=$('c').getBoundingClientRect(),x=(e.clientX-b.left)*1600/b.width,y=(e.clientY-b.top)*1200/b.height,{F,s,k,box}=geo;
+ if(x<F.x||x>F.x+F.w||y<F.y||y>F.y+F.h)return;
+ $('pt').value=((box[1]+box[3])/2-(y-F.y-F.h/2)*s).toFixed(5)+', '+((box[0]+box[2])/2+(x-F.x-F.w/2)*s/k).toFixed(5);draw(...last);say('Site placé. Touchez ailleurs pour le déplacer.')};
+$('pt').onchange=$('ptn').onchange=()=>{if(last)draw(...last)};
 $('png').onclick=()=>$('c').toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='carte-kn-geosolutions.png';a.click()});
 </script></body></html>
