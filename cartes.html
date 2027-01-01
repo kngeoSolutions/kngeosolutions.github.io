@@ -18,9 +18,9 @@ button:disabled{opacity:.5}#msg{font-size:14px;min-height:20px}canvas{width:100%
 <button id="find">Rechercher</button>
 <select id="res" hidden></select>
 <h2>2. Type de carte</h2>
-<select id="type"><option value="0,1">Localisation</option><option value="0,1,2,3,6">Routière et transport</option><option value="0,4">Santé</option><option value="0,5">Éducation</option><option value="0,2,7">Eau</option><option value="0,1,4,5,6,7,8,9,12">Infrastructures (toutes)</option></select>
+<select id="type"><option value="0,1">Localisation</option><option value="0,1,2,3,6">Routière et transport</option><option value="0,4">Santé</option><option value="0,5">Éducation</option><option value="0,2,7">Eau</option><option value="0,1,4,5,6,7,8,9,12">Infrastructures (toutes)</option><option value="0,1,12">Villages et quartiers</option><option value="0,1,9">Commerces et banques</option><option value="0,1,8">Administration et sécurité</option><option value="0,1,10,17">Lieux de culte et cimetières</option><option value="0,1,11,13">Tourisme, sports et loisirs</option><option value="0,2,18,20">Agriculture et environnement</option><option value="0,14,15">Énergie et télécommunications</option><option value="0,1,2,16">Assainissement</option><option value="0,3,19">Industries, carrières et rail</option></select>
 <button id="go" disabled>Créer la carte</button> <button id="png" disabled>Télécharger PNG</button> <button id="csv" disabled>Données CSV</button>
-<p><small>Recherchez d’abord un lieu pour activer « Créer la carte ». Après création, touchez la carte pour placer votre site.</small></p>
+<p><small>Recherchez d’abord un lieu pour activer « Créer la carte ». Après création, touchez la carte pour placer votre site. Pour déplacer un nom, touchez-le puis touchez sa nouvelle place.</small></p>
 <details><summary style="padding:12px 0;font-weight:700">Options : thèmes, couleurs, titre, relevés</summary><div class="g" id="th"></div>
 <p><label><input type="checkbox" id="noms" checked style="width:auto"> Afficher les noms sur la carte</label></p>
 <p>Limites : <label><input type="checkbox" class="lim" value="8" checked style="width:auto">communes</label> <label><input type="checkbox" class="lim" value="6" checked style="width:auto">départements</label> <label><input type="checkbox" class="lim" value="4" checked style="width:auto">régions</label></p>
@@ -67,7 +67,7 @@ const TH=[
 ['Forêts et zones humides',['way[landuse=forest]','way[natural~"^(wood|wetland)$"]'],'#81c784','a'],
 ['Bâtiments (petite zone)',['way[building]'],'#a1887f','a']];
 $('th').innerHTML=TH.map((t,i)=>`<label><input type="checkbox" value="${i}" ${i==0?'checked':''}>${t[0]} <input type="color" class="th" data-i="${i}" value="${t[2]}" aria-label="Couleur ${t[0]}" style="width:36px;height:26px;padding:0;float:right"></label>`).join('');
-let found=[],RG=null,SN=null,last=null,geo=null;
+let moved={},hits=[],sel=null,found=[],RG=null,SN=null,last=null,geo=null;
 const actuel=n=>String(n).replace(/Communauté rurale/gi,'Commune');
 const say=m=>$('msg').textContent=m;
 const nom=async p=>{const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&polygon_geojson=1&accept-language=fr&countrycodes=sn&'+p);if(!r.ok)throw Error('Recherche indisponible');return r.json()};
@@ -98,7 +98,7 @@ $('go').onclick=async()=>{$('go').disabled=true;$('png').disabled=true;$('csv').
  await new Promise(f=>setTimeout(f,1100));
  const z=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=5&polygon_geojson=1&polygon_threshold=0.003&accept-language=fr&lat=${p.lat}&lon=${p.lon}`);
  RG=z.ok?await z.json():null;
- last=[p,R,box,themes,els];draw(...last);$('png').disabled=false;$('csv').disabled=false;const vide=themes.filter(t=>!els.some(e=>match(t[1],e))).map(t=>t[0]);say('Carte prête.'+(vide.length?' Aucune donnée OpenStreetMap pour : '+vide.join(', ')+'.':''))}catch(e){say(e.message+'.')}
+ last=[p,R,box,themes,els];moved={};sel=null;draw(...last);$('png').disabled=false;$('csv').disabled=false;const vide=themes.filter(t=>!els.some(e=>match(t[1],e))).map(t=>t[0]);say('Carte prête.'+(vide.length?' Aucune donnée OpenStreetMap pour : '+vide.join(', ')+'.':''))}catch(e){say(e.message+'.')}
  $('go').disabled=false};
 function draw(p,R,box,themes,els){
  const c=$('c').getContext('2d');c.setTransform(2,0,0,2,0,0);
@@ -109,6 +109,10 @@ function draw(p,R,box,themes,els){
  const text=(t,x,y,z=24,o={})=>{c.font=`${o.b?'bold ':''}${z}px Arial`;c.textAlign=o.a||'left';c.fillStyle=o.c||'#111';c.fillText(t,x,y,o.m||1500)};
  const dot=(x,y,col,r=7)=>{c.beginPath();c.arc(x,y,r,0,7);c.fillStyle=col;c.fill();c.strokeStyle='#fff';c.lineWidth=2;c.stroke()};
  c.fillStyle='#fff';c.fillRect(0,0,1600,1200);
+ hits=[];
+ const dedans=(x,y)=>{let t=false;for(const g of R)for(let i=0,j=g.length-1;i<g.length;j=i++){const a=X(g[i][0]),b=Y(g[i][1]),d=X(g[j][0]),e=Y(g[j][1]);if((b>y)!==(e>y)&&x<(d-a)*(y-b)/(e-b)+a)t=!t}return t};
+ // écrit un nom déplaçable (x = bord gauche)
+ const lab=(key,n,x,y,z,o={})=>{if(moved[key]==='x')return;[x,y]=moved[key]||[x,y];c.font=`${o.b?'bold ':''}${z}px Arial`;const w=c.measureText(n).width;hits.push({key,x,y:y-z,w,h:z+6});c.textAlign='left';c.strokeStyle=sel===key?'#ffeb3b':'#fff';c.lineWidth=sel===key?8:3;c.strokeText(n,x,y);text(n,x,y,z,o)};
  const name=actuel(p.name||p.display_name.split(',')[0]);
  text($('titre').value,800,80,44,{a:'center',b:1,c:'#0B3D2E'});
  c.save();c.beginPath();c.rect(F.x,F.y,F.w,F.h);c.clip();
@@ -121,8 +125,9 @@ function draw(p,R,box,themes,els){
   else{const o=e.bounds,g=o?{lat:(o.minlat+o.maxlat)/2,lon:(o.minlon+o.maxlon)/2}:e;if(g.lat===undefined)continue;count[i]++;dot(X(g.lon),Y(g.lat),t[2]);
    const FR={pharmacy:'Pharmacie',hospital:'Hôpital',clinic:'Poste ou clinique',doctors:'Cabinet médical',school:'École',college:'Collège',university:'Université',kindergarten:'Préscolaire'},nm=e.tags.name||FR[e.tags.amenity];if(nm)labels.push([nm,X(g.lon),Y(g.lat),t[0]==='Localités',t[0]==='Santé'||t[0]==='Éducation'])}}});
  if($('noms').checked){const used=[];for(const[n,x,y,big] of labels.sort((a,b)=>(b[3]-a[3])||(b[4]-a[4]))){const z=big?18:14;c.font=`${big?'bold ':''}${z}px Arial`;const w=c.measureText(n).width;
-  const q=[[x+9,y+5],[x-w-9,y+5],[x-w/2,y-10],[x-w/2,y+z+8]].find(([a,b])=>a>F.x&&a+w<F.x+F.w&&!used.some(u=>a<u[2]&&a+w>u[0]&&b-z<u[3]&&b>u[1]));
-  if(!q)continue;used.push([q[0],q[1]-z,q[0]+w,q[1]]);c.textAlign='left';c.strokeStyle='#fff';c.lineWidth=3;c.strokeText(n,...q);text(n,...q,z,{b:big})}}
+  const libres=[[x+9,y+5],[x-w-9,y+5],[x-w/2,y-10],[x-w/2,y+z+8]].filter(([a,b])=>a>F.x&&a+w<F.x+F.w&&!used.some(u=>a<u[2]&&a+w>u[0]&&b-z<u[3]&&b>u[1]));
+  const q=libres.find(([a,b])=>R.length&&dedans(a,b-z/2)&&dedans(a+w,b-z/2))||libres[0];
+  if(!q)continue;used.push([q[0],q[1]-z,q[0]+w,q[1]]);lab(n+Math.round(x)+','+Math.round(y),n,...q,z,{b:big})}}
  c.restore();
  const LIM={4:[$('c4').value,4,[18,6],'Limite de région'],6:[$('c6').value,2.5,[10,5],'Limite de département'],8:[$('c8').value,1.5,[4,4],'Limite de commune']},seen=new Set(),admin=[];
  for(const lv of ['8','6','4'])for(const e of els){if(e.type!=='relation'||e.tags?.boundary!=='administrative'||e.tags.admin_level!==lv)continue;const[col,w,dash]=LIM[lv];seen.add(lv);
@@ -134,12 +139,12 @@ function draw(p,R,box,themes,els){
   if(!pts.length)continue;const mx=pts.reduce((v,p)=>v+p[0],0)/pts.length,my=pts.reduce((v,p)=>v+p[1],0)/pts.length;
   const label=(lv==='4'&&!/région/i.test(n)?'Région de ':lv==='6'&&!/département/i.test(n)?'Département de ':'')+n;c.font=`bold ${z}px Arial`;const w=c.measureText(label).width;
   const q=pts.sort((a,b)=>Math.hypot(a[0]-mx,a[1]-my)-Math.hypot(b[0]-mx,b[1]-my)).find(([x,y])=>x-w/2>F.x&&x+w/2<F.x+F.w&&!pris.some(u=>x-w/2<u[2]&&x+w/2>u[0]&&y-z<u[3]&&y>u[1]));
-  if(!q)continue;pris.push([q[0]-w/2,q[1]-z,q[0]+w/2,q[1]+4]);c.textAlign='center';c.strokeStyle='#fff';c.lineWidth=5;c.strokeText(label,...q);text(label,...q,z,{a:'center',b:1,c:LIM[lv][0]})}
+  if(!q)continue;pris.push([q[0]-w/2,q[1]-z,q[0]+w/2,q[1]+4]);lab(lv+label,label,q[0]-w/2,q[1],z,{b:1,c:LIM[lv][0]})}
  if(R.length){path(R,X,Y,true);c.strokeStyle='#111';c.lineWidth=2.5;c.stroke()}
  const m=$('pt').value.match(/-?\d+(\.\d+)?/g);
- if(m&&m.length===2){const x=X(+m[1]),y=Y(+m[0]);dot(x,y,'#d00',12);text($('ptn').value||'Site étudié',x+16,y+7,24,{b:1})}
+ if(m&&m.length===2){const x=X(+m[1]),y=Y(+m[0]);dot(x,y,'#d00',12);lab('site',$('ptn').value||'Site étudié',x+16,y+7,24,{b:1})}
  const own=$('mine').value.split('\n').map(l=>l.match(/^\s*(-?\d+(?:\.\d+)?)\s*[,; ]\s*(-?\d+(?:\.\d+)?)[,; ]*(.*)$/)).filter(Boolean);
- for(const o of own){const x=X(+o[2]),y=Y(+o[1]);dot(x,y,'#ff1493',8);text(o[3],x+11,y+6,18)}
+ for(const o of own){const x=X(+o[2]),y=Y(+o[1]);dot(x,y,'#ff1493',8);lab('own'+o[0],o[3]||'Point',x+11,y+6,18)}
  c.restore();c.strokeStyle='#111';c.lineWidth=2;c.strokeRect(F.x,F.y,F.w,F.h);
  geo={F,s,k,box};
  // coordonnées des angles
@@ -179,6 +184,11 @@ function draw(p,R,box,themes,els){
 }
 $('c').onclick=e=>{if(!last)return;const b=$('c').getBoundingClientRect(),x=(e.clientX-b.left)*1600/b.width,y=(e.clientY-b.top)*1200/b.height,{F,s,k,box}=geo;
  if(x<F.x||x>F.x+F.w||y<F.y||y>F.y+F.h)return;
+ if(sel){const h=hits.find(v=>v.key===sel);
+  if(h&&x>=h.x&&x<=h.x+h.w&&y>=h.y&&y<=h.y+h.h){moved[sel]='x';say('Nom masqué.')}else{moved[sel]=[x-(h?h.w/2:0),y+6];say('Nom déplacé.')}
+  sel=null;draw(...last);return}
+ const h=hits.find(v=>x>=v.x-5&&x<=v.x+v.w+5&&y>=v.y-5&&y<=v.y+v.h+5);
+ if(h){sel=h.key;draw(...last);say('Nom sélectionné : touchez sa nouvelle place, ou le nom à nouveau pour le masquer.');return}
  const pos=((box[1]+box[3])/2-(y-F.y-F.h/2)*s).toFixed(5)+', '+((box[0]+box[2])/2+(x-F.x-F.w/2)*s/k).toFixed(5);
  if($('add').checked){const n=prompt('Nom du quartier ou village');if(!n)return;$('mine').value+=($('mine').value?'\n':'')+pos+', '+n;draw(...last);say('Nom ajouté.')}
  else{$('pt').value=pos;draw(...last);say('Site placé. Touchez ailleurs pour le déplacer.')}};
@@ -191,5 +201,5 @@ $('csv').onclick=()=>{const[,,,themes,els]=last,q=v=>'"'+String(v??'').replace(/
 document.querySelectorAll('.th,.col').forEach(i=>i.oninput=()=>{if(i.dataset.i)TH[i.dataset.i][2]=i.value;if(last)draw(...last)});
 $('type').onchange=()=>{const v=$('type').value.split(',');document.querySelectorAll('#th input[type=checkbox]').forEach(i=>i.checked=v.includes(i.value));if(last)say('Touchez « Créer la carte » pour actualiser.')};
 $('type').onchange();
-$('png').onclick=()=>$('c').toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='carte-kn-geosolutions.png';a.click()});
+$('png').onclick=()=>(sel=null,draw(...last),1)&&$('c').toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='carte-kn-geosolutions.png';a.click()});
 </script></body></html>
